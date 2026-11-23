@@ -188,6 +188,38 @@ export function KanbanCardPanel({
     seenTouches.current = touchCount;
   }, [crm, touchCount]);
 
+  // Whatever grows or shrinks once it is open — the notes, the dock, the panel
+  // itself — the history stays at its newest touch, unless scrolled up from it.
+  const hasTouches = touchCount > 0;
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!crm || !el || typeof ResizeObserver === 'undefined') return undefined;
+    // Let go only of a scroll made by hand: the browser nudges the position by
+    // itself as the history settles, and that is not leaving the newest touch.
+    let atEnd = true;
+    let byHand = false;
+    const onHand = () => {
+      byHand = true;
+    };
+    const onScroll = () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 8) atEnd = true;
+      else if (byHand) atEnd = false;
+    };
+    const ro = new ResizeObserver(() => {
+      if (atEnd) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    [...el.children].forEach((child) => ro.observe(child));
+    const hands = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    hands.forEach((type) => el.addEventListener(type, onHand, { passive: true }));
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      hands.forEach((type) => el.removeEventListener(type, onHand));
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [crm, hasTouches]);
+
   const cardTasks = useMemo(
     () => tasks.filter((t) => t.card_id === cardId && !t.parent_id),
     [tasks, cardId],
@@ -330,307 +362,309 @@ export function KanbanCardPanel({
           </button>
         </header>
 
-        <div className="kanban-panel__body" ref={bodyRef}>
-          <textarea
-            ref={titleRef}
-            className="kanban-panel__title"
-            style={card.title_color ? { color: card.title_color } : undefined}
-            value={title}
-            rows={1}
-            placeholder={crm ? 'Имя клиента' : 'Название плашки'}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => onUpdateCard(cardId, { title })}
-          />
+        <div className={`kanban-panel__body ${crm ? 'kanban-panel__body--crm' : ''}`} ref={bodyRef}>
+          <div className={crm ? 'kanban-panel__top kanban-panel__top--pinned' : 'kanban-panel__top'}>
+            <textarea
+              ref={titleRef}
+              className="kanban-panel__title"
+              style={card.title_color ? { color: card.title_color } : undefined}
+              value={title}
+              rows={1}
+              placeholder={crm ? 'Имя клиента' : 'Название плашки'}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => onUpdateCard(cardId, { title })}
+            />
 
-          {crm && columns.length > 0 && (
-            <>
-              <div className="kanban-panel__section-title">Этап воронки</div>
-              <CrmStagePicker
-                columns={columns}
-                columnId={card.column_id}
-                onPick={(columnId) => {
-                  // A dated card sits in its day column; sent to a stage, it gives
-                  // the date up so it really is there, on top.
-                  if (columnId === card.column_id && !card.due_date) return;
-                  onMoveCard?.(cardId, columnId, 0);
-                  if (card.due_date) onUpdateCard(cardId, { due_date: null });
-                }}
-              />
-            </>
-          )}
-
-          {crm && (
-            <div className="crm-contact">
-              <label className="crm-contact__phone">
-                <PhoneGlyph />
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  value={phone}
-                  placeholder="Телефон"
-                  aria-label="Телефон"
-                  onChange={(e) => setPhone(e.target.value)}
-                  onBlur={() => { if (phone !== (card.phone || '')) onUpdateCard(cardId, { phone }); }}
+            {crm && columns.length > 0 && (
+              <>
+                <div className="kanban-panel__section-title">Этап воронки</div>
+                <CrmStagePicker
+                  columns={columns}
+                  columnId={card.column_id}
+                  onPick={(columnId) => {
+                    // A dated card sits in its day column; sent to a stage, it gives
+                    // the date up so it really is there, on top.
+                    if (columnId === card.column_id && !card.due_date) return;
+                    onMoveCard?.(cardId, columnId, 0);
+                    if (card.due_date) onUpdateCard(cardId, { due_date: null });
+                  }}
                 />
-              </label>
-              <div className="crm-contact__kinds" role="radiogroup" aria-label="Мессенджер">
-                {MESSENGERS.map((m) => {
-                  const on = card.messenger === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className={`crm-contact__kind ${on ? 'crm-contact__kind--on' : ''}`}
-                      onClick={() => onUpdateCard(cardId, { messenger: on ? null : m.id })}
-                    >
-                      <MessengerIcon kind={m.id} />
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {card.messenger && (
-                <div className="crm-contact__chat">
-                  {card.messenger === 'telegram' && (
-                    <label className="crm-contact__handle">
-                      <span className="crm-contact__at" aria-hidden>@</span>
-                      <input
-                        type="text"
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        spellCheck={false}
-                        value={telegram}
-                        placeholder="Никнейм в Telegram"
-                        aria-label="Никнейм в Telegram"
-                        onChange={(e) => setTelegram(e.target.value)}
-                        onBlur={() => {
-                          // "@name" or a pasted t.me link is kept as the bare name.
-                          const next = telegramHandle(telegram) || telegram.trim();
-                          if (next !== telegram) setTelegram(next);
-                          if (next !== (card.telegram || '')) onUpdateCard(cardId, { telegram: next });
-                        }}
-                      />
-                    </label>
-                  )}
-                  {card.messenger === 'max' && (
-                    <label className="crm-contact__handle">
-                      <input
-                        type="url"
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        spellCheck={false}
-                        value={maxProfile}
-                        placeholder="Ссылка на профиль в Max: max.ru/u/…"
-                        aria-label="Ссылка на профиль в Max"
-                        title="В Max у клиента: «Контакты» → «+» → «Пригласить по ссылке». Без ссылки номер копируется и открывается Max"
-                        onChange={(e) => setMaxProfile(e.target.value)}
-                        onBlur={() => {
-                          const next = maxLink(maxProfile) || maxProfile.trim();
-                          if (next !== maxProfile) setMaxProfile(next);
-                          if (next !== (card.max_link || '')) onUpdateCard(cardId, { max_link: next });
-                        }}
-                      />
-                    </label>
-                  )}
-                  {canWrite ? (
-                    <ContactButton card={contact} className="crm-contact__write" label />
-                  ) : (
-                    <span className="crm-contact__write crm-contact__write--off">
-                      <MessengerIcon kind={card.messenger} />
-                      {`Чтобы написать в ${messengerLabel(card.messenger)}, ${{
-                        telegram: 'укажите телефон или никнейм',
-                        whatsapp: 'укажите телефон',
-                        max: 'укажите телефон или ссылку на профиль',
-                      }[card.messenger]}`}
-                    </span>
-                  )}
-                </div>
-              )}
-              <div className="crm-contact__deal">
-                <label className="crm-contact__amount">
+              </>
+            )}
+
+            {crm && (
+              <div className="crm-contact">
+                <label className="crm-contact__phone">
+                  <PhoneGlyph />
                   <input
-                    type="text"
-                    inputMode="decimal"
+                    type="tel"
+                    inputMode="tel"
                     autoComplete="off"
-                    value={amount}
-                    placeholder="Сумма"
-                    aria-label="Сумма"
-                    onChange={(e) => setAmount(e.target.value)}
-                    onBlur={() => setAmount(amountText(saveAmount(amount)))}
+                    value={phone}
+                    placeholder="Телефон"
+                    aria-label="Телефон"
+                    onChange={(e) => setPhone(e.target.value)}
+                    onBlur={() => { if (phone !== (card.phone || '')) onUpdateCard(cardId, { phone }); }}
                   />
-                  <span className="crm-contact__currency" aria-hidden>₽</span>
                 </label>
-                <CrmSourcePicker
-                  sources={sources}
-                  sourceId={card.source_id}
-                  onPick={(id) => onUpdateCard(cardId, { source_id: id })}
-                  onAdd={onAddSource}
-                  onUpdate={onUpdateSource}
-                  onDelete={onDeleteSource}
-                  onReorder={onReorderSources}
-                />
+                <div className="crm-contact__kinds" role="radiogroup" aria-label="Мессенджер">
+                  {MESSENGERS.map((m) => {
+                    const on = card.messenger === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        className={`crm-contact__kind ${on ? 'crm-contact__kind--on' : ''}`}
+                        onClick={() => onUpdateCard(cardId, { messenger: on ? null : m.id })}
+                      >
+                        <MessengerIcon kind={m.id} />
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {card.messenger && (
+                  <div className="crm-contact__chat">
+                    {card.messenger === 'telegram' && (
+                      <label className="crm-contact__handle">
+                        <span className="crm-contact__at" aria-hidden>@</span>
+                        <input
+                          type="text"
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          value={telegram}
+                          placeholder="Никнейм в Telegram"
+                          aria-label="Никнейм в Telegram"
+                          onChange={(e) => setTelegram(e.target.value)}
+                          onBlur={() => {
+                            // "@name" or a pasted t.me link is kept as the bare name.
+                            const next = telegramHandle(telegram) || telegram.trim();
+                            if (next !== telegram) setTelegram(next);
+                            if (next !== (card.telegram || '')) onUpdateCard(cardId, { telegram: next });
+                          }}
+                        />
+                      </label>
+                    )}
+                    {card.messenger === 'max' && (
+                      <label className="crm-contact__handle">
+                        <input
+                          type="url"
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          value={maxProfile}
+                          placeholder="Ссылка на профиль в Max: max.ru/u/…"
+                          aria-label="Ссылка на профиль в Max"
+                          title="В Max у клиента: «Контакты» → «+» → «Пригласить по ссылке». Без ссылки номер копируется и открывается Max"
+                          onChange={(e) => setMaxProfile(e.target.value)}
+                          onBlur={() => {
+                            const next = maxLink(maxProfile) || maxProfile.trim();
+                            if (next !== maxProfile) setMaxProfile(next);
+                            if (next !== (card.max_link || '')) onUpdateCard(cardId, { max_link: next });
+                          }}
+                        />
+                      </label>
+                    )}
+                    {canWrite ? (
+                      <ContactButton card={contact} className="crm-contact__write" label />
+                    ) : (
+                      <span className="crm-contact__write crm-contact__write--off">
+                        <MessengerIcon kind={card.messenger} />
+                        {`Чтобы написать в ${messengerLabel(card.messenger)}, ${{
+                          telegram: 'укажите телефон или никнейм',
+                          whatsapp: 'укажите телефон',
+                          max: 'укажите телефон или ссылку на профиль',
+                        }[card.messenger]}`}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className="crm-contact__deal">
+                  <label className="crm-contact__amount">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={amount}
+                      placeholder="Сумма"
+                      aria-label="Сумма"
+                      onChange={(e) => setAmount(e.target.value)}
+                      onBlur={() => setAmount(amountText(saveAmount(amount)))}
+                    />
+                    <span className="crm-contact__currency" aria-hidden>₽</span>
+                  </label>
+                  <CrmSourcePicker
+                    sources={sources}
+                    sourceId={card.source_id}
+                    onPick={(id) => onUpdateCard(cardId, { source_id: id })}
+                    onAdd={onAddSource}
+                    onUpdate={onUpdateSource}
+                    onDelete={onDeleteSource}
+                    onReorder={onReorderSources}
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {!crm && (
-            <div className="kanban-panel__meta">
-              <button
-                type="button"
-                ref={dueBtnRef}
-                className={`kanban-panel__due ${isOverdue(card.due_date) ? 'kanban-panel__due--overdue' : ''}`}
-                onClick={() => setDueOpen((v) => !v)}
-              >
-                <img src={calIcon} alt="" />
-                {card.due_date ? formatDueDate(card.due_date) : 'Без срока'}
-              </button>
-              {card.due_date && !dayTask && (
+            {!crm && (
+              <div className="kanban-panel__meta">
                 <button
                   type="button"
-                  className="kanban-panel__chip-clear"
-                  onClick={() => onUpdateCard(cardId, { due_date: null })}
+                  ref={dueBtnRef}
+                  className={`kanban-panel__due ${isOverdue(card.due_date) ? 'kanban-panel__due--overdue' : ''}`}
+                  onClick={() => setDueOpen((v) => !v)}
                 >
-                  Убрать срок
+                  <img src={calIcon} alt="" />
+                  {card.due_date ? formatDueDate(card.due_date) : 'Без срока'}
                 </button>
-              )}
-              {/* A task of a CRM day has its day and nothing more: reminders
-                  there are the next touches of clients. */}
-              {!dayTask && (
-                <>
+                {card.due_date && !dayTask && (
                   <button
                     type="button"
-                    ref={remindBtnRef}
-                    className={`kanban-panel__due kanban-panel__remind ${card.remind_date ? `kanban-panel__remind--${reminderState(card.remind_date)}` : ''}`}
-                    onClick={() => setRemindOpen((v) => !v)}
-                    title="Напоминание"
+                    className="kanban-panel__chip-clear"
+                    onClick={() => onUpdateCard(cardId, { due_date: null })}
                   >
-                    {card.remind_date ? <span className="kanban-panel__remind-dot" aria-hidden /> : <img src={notificationIcon} alt="" />}
-                    {card.remind_date ? formatReminder(card.remind_date, card.remind_time) : 'Напоминание'}
+                    Убрать срок
                   </button>
-                  {remindOpen && (
-                    <Popover anchor={remindBtnRef} align="left" onClose={() => setRemindOpen(false)} className="kanban-remind-pop">
-                      <KanbanReminderPicker
-                        date={card.remind_date}
-                        time={card.remind_time}
-                        onApply={({ date, time }) => {
-                          onUpdateCard(cardId, { remind_date: date, remind_time: time });
-                          setRemindOpen(false);
-                        }}
-                        onClear={card.remind_date
-                          ? () => {
-                            onUpdateCard(cardId, { remind_date: null, remind_time: null });
-                            setRemindOpen(false);
-                          }
-                          : null}
-                      />
-                    </Popover>
-                  )}
-                  <button
-                    type="button"
-                    className={`kanban-panel__due kanban-panel__money ${money ? 'kanban-panel__money--on' : ''}`}
-                    onClick={() => onUpdateCard(cardId, { money_mode: !money })}
-                    aria-pressed={money}
-                    title="Суммы вместо галочек и итог под списком. Сумма пишется в начале задачи: «249 • MMB»"
-                  >
-                    <img src={money ? moneyNavIcon : moneyIcon} alt="" />
-                    Деньги
-                  </button>
-                </>
-              )}
-              {dueOpen && (
-                <Popover anchor={dueBtnRef} align="left" onClose={() => setDueOpen(false)} className="kanban-due-pop kanban-pop--calendar">
-                  <CalendarPopover
-                    value={card.due_date || null}
-                    onChange={(dateStr) => onUpdateCard(cardId, { due_date: dateStr })}
-                    onClose={() => setDueOpen(false)}
-                  />
-                  <div className="kanban-due-pop__actions">
+                )}
+                {/* A task of a CRM day has its day and nothing more: reminders
+                    there are the next touches of clients. */}
+                {!dayTask && (
+                  <>
                     <button
                       type="button"
-                      className="kanban-due-pop__action"
-                      onClick={() => {
-                        onUpdateCard(cardId, { due_date: toLocalDateString(new Date()) });
-                        setDueOpen(false);
-                      }}
+                      ref={remindBtnRef}
+                      className={`kanban-panel__due kanban-panel__remind ${card.remind_date ? `kanban-panel__remind--${reminderState(card.remind_date)}` : ''}`}
+                      onClick={() => setRemindOpen((v) => !v)}
+                      title="Напоминание"
                     >
-                      Сегодня
+                      {card.remind_date ? <span className="kanban-panel__remind-dot" aria-hidden /> : <img src={notificationIcon} alt="" />}
+                      {card.remind_date ? formatReminder(card.remind_date, card.remind_time) : 'Напоминание'}
                     </button>
-                    {!dayTask && (
+                    {remindOpen && (
+                      <Popover anchor={remindBtnRef} align="left" onClose={() => setRemindOpen(false)} className="kanban-remind-pop">
+                        <KanbanReminderPicker
+                          date={card.remind_date}
+                          time={card.remind_time}
+                          onApply={({ date, time }) => {
+                            onUpdateCard(cardId, { remind_date: date, remind_time: time });
+                            setRemindOpen(false);
+                          }}
+                          onClear={card.remind_date
+                            ? () => {
+                              onUpdateCard(cardId, { remind_date: null, remind_time: null });
+                              setRemindOpen(false);
+                            }
+                            : null}
+                        />
+                      </Popover>
+                    )}
+                    <button
+                      type="button"
+                      className={`kanban-panel__due kanban-panel__money ${money ? 'kanban-panel__money--on' : ''}`}
+                      onClick={() => onUpdateCard(cardId, { money_mode: !money })}
+                      aria-pressed={money}
+                      title="Суммы вместо галочек и итог под списком. Сумма пишется в начале задачи: «249 • MMB»"
+                    >
+                      <img src={money ? moneyNavIcon : moneyIcon} alt="" />
+                      Деньги
+                    </button>
+                  </>
+                )}
+                {dueOpen && (
+                  <Popover anchor={dueBtnRef} align="left" onClose={() => setDueOpen(false)} className="kanban-due-pop kanban-pop--calendar">
+                    <CalendarPopover
+                      value={card.due_date || null}
+                      onChange={(dateStr) => onUpdateCard(cardId, { due_date: dateStr })}
+                      onClose={() => setDueOpen(false)}
+                    />
+                    <div className="kanban-due-pop__actions">
                       <button
                         type="button"
-                        className="kanban-due-pop__action kanban-due-pop__action--clear"
+                        className="kanban-due-pop__action"
                         onClick={() => {
-                          onUpdateCard(cardId, { due_date: null });
+                          onUpdateCard(cardId, { due_date: toLocalDateString(new Date()) });
                           setDueOpen(false);
                         }}
                       >
-                        Без срока
+                        Сегодня
                       </button>
-                    )}
-                  </div>
-                </Popover>
+                      {!dayTask && (
+                        <button
+                          type="button"
+                          className="kanban-due-pop__action kanban-due-pop__action--clear"
+                          onClick={() => {
+                            onUpdateCard(cardId, { due_date: null });
+                            setDueOpen(false);
+                          }}
+                        >
+                          Без срока
+                        </button>
+                      )}
+                    </div>
+                  </Popover>
+                )}
+              </div>
+            )}
+
+            <div className="kanban-panel__labels">
+              {cardLabels(card, boardLabels).map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  className="kanban-panel__label"
+                  style={{ background: l.color, color: labelTextColor(l.color) }}
+                  onClick={() => onUpdateCard(cardId, {
+                    label_ids: (card.label_ids || []).filter((x) => x !== l.id),
+                  })}
+                  title="Снять метку"
+                >
+                  {l.title || 'Метка'}
+                  <span aria-hidden>×</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                ref={labelsBtnRef}
+                className="kanban-panel__label-add"
+                onClick={() => setLabelsOpen((v) => !v)}
+              >
+                <img src={tagIcon} alt="" />
+                Метки
+              </button>
+              {labelsOpen && (
+                <LabelPicker
+                  anchor={labelsBtnRef}
+                  boardId={card.board_id}
+                  labels={boardLabels}
+                  selected={card.label_ids || []}
+                  onToggle={(id) => {
+                    const ids = card.label_ids || [];
+                    onUpdateCard(cardId, {
+                      label_ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+                    });
+                  }}
+                  onAdd={onAddLabel}
+                  onUpdate={onUpdateLabel}
+                  onDelete={onDeleteLabel}
+                  onClose={() => setLabelsOpen(false)}
+                />
               )}
             </div>
-          )}
 
-          <div className="kanban-panel__labels">
-            {cardLabels(card, boardLabels).map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                className="kanban-panel__label"
-                style={{ background: l.color, color: labelTextColor(l.color) }}
-                onClick={() => onUpdateCard(cardId, {
-                  label_ids: (card.label_ids || []).filter((x) => x !== l.id),
-                })}
-                title="Снять метку"
-              >
-                {l.title || 'Метка'}
-                <span aria-hidden>×</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              ref={labelsBtnRef}
-              className="kanban-panel__label-add"
-              onClick={() => setLabelsOpen((v) => !v)}
-            >
-              <img src={tagIcon} alt="" />
-              Метки
-            </button>
-            {labelsOpen && (
-              <LabelPicker
-                anchor={labelsBtnRef}
-                boardId={card.board_id}
-                labels={boardLabels}
-                selected={card.label_ids || []}
-                onToggle={(id) => {
-                  const ids = card.label_ids || [];
-                  onUpdateCard(cardId, {
-                    label_ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
-                  });
-                }}
-                onAdd={onAddLabel}
-                onUpdate={onUpdateLabel}
-                onDelete={onDeleteLabel}
-                onClose={() => setLabelsOpen(false)}
-              />
-            )}
+            <div className="kanban-panel__section-title">{crm ? 'Заметки' : 'Описание'}</div>
+            <textarea
+              ref={descRef}
+              className="kanban-panel__desc"
+              value={description}
+              rows={2}
+              placeholder={crm ? 'Заметки о клиенте' : 'Любое описание'}
+              onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => onUpdateCard(cardId, { description })}
+            />
           </div>
-
-          <div className="kanban-panel__section-title">{crm ? 'Заметки' : 'Описание'}</div>
-          <textarea
-            ref={descRef}
-            className="kanban-panel__desc"
-            value={description}
-            rows={2}
-            placeholder={crm ? 'Заметки о клиенте' : 'Любое описание'}
-            onChange={(e) => setDescription(e.target.value)}
-            onBlur={() => onUpdateCard(cardId, { description })}
-          />
 
           {crm ? (
             <>

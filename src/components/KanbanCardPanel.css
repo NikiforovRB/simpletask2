@@ -182,6 +182,51 @@
   height: 0;
 }
 
+.kanban-panel__body--crm {
+  padding-bottom: 50px;
+}
+
+/* On a CRM card everything down to the notes stays in place, and the history
+   of touches scrolls beneath it: the newest touch at the bottom, the older
+   ones going up under the client's details. */
+.kanban-panel__top--pinned {
+  position: sticky;
+  top: -0.25rem;
+  z-index: 3;
+  margin: -0.25rem -1rem 0;
+  padding: 0.25rem 1rem 0;
+  background: var(--bg-app);
+}
+
+.kanban-panel__top--pinned::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 1rem;
+  background: linear-gradient(var(--bg-app), transparent);
+  pointer-events: none;
+}
+
+.kanban-panel__top--pinned .kanban-panel__desc {
+  max-height: 25vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Too short a screen — a phone on its side or with the keyboard up — has no
+   room for both, and the card scrolls as a whole again. */
+@media (max-height: 560px) {
+  .kanban-panel__top--pinned {
+    position: static;
+  }
+
+  .kanban-panel__top--pinned::after {
+    display: none;
+  }
+}
+
 .kanban-panel__title {
   width: 100%;
   background: none;
