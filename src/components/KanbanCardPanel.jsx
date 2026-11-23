@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableTask } from './SortableTask';
 import { DropSlot } from './DropSlot';
-import { ColorPalette, LabelPicker, Popover } from './KanbanView';
+import { ColorPalette, LabelPicker, Popover, StarGlyph } from './KanbanView';
 import { CalendarPopover } from './CalendarPopover';
 import { getContainerIdForCard } from '../lib/dnd';
 import { KanbanReminderPicker } from './KanbanReminderPicker';
@@ -364,16 +364,30 @@ export function KanbanCardPanel({
 
         <div className={`kanban-panel__body ${crm ? 'kanban-panel__body--crm' : ''}`} ref={bodyRef}>
           <div className={crm ? 'kanban-panel__top kanban-panel__top--pinned' : 'kanban-panel__top'}>
-            <textarea
-              ref={titleRef}
-              className="kanban-panel__title"
-              style={card.title_color ? { color: card.title_color } : undefined}
-              value={title}
-              rows={1}
-              placeholder={crm ? 'Имя клиента' : 'Название плашки'}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={() => onUpdateCard(cardId, { title })}
-            />
+            <div className="kanban-panel__title-row" style={card.title_color ? { color: card.title_color } : undefined}>
+              <textarea
+                ref={titleRef}
+                className="kanban-panel__title"
+                value={title}
+                rows={1}
+                placeholder={crm ? 'Имя клиента' : 'Название плашки'}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={() => onUpdateCard(cardId, { title })}
+              />
+              {/* The star belongs to the reminder, as in the list of the day it puts on top. */}
+              {card.remind_date && (
+                <button
+                  type="button"
+                  className={`kanban-panel__star ${card.remind_starred ? 'kanban-panel__star--on' : ''}`}
+                  onClick={() => onUpdateCard(cardId, { remind_starred: !card.remind_starred })}
+                  aria-pressed={!!card.remind_starred}
+                  aria-label={card.remind_starred ? 'Убрать из избранного' : 'В избранное'}
+                  title={card.remind_starred ? 'Убрать из избранного' : 'В избранное: напоминание встанет первым в списке дня'}
+                >
+                  <StarGlyph filled={!!card.remind_starred} />
+                </button>
+              )}
+            </div>
 
             {crm && columns.length > 0 && (
               <>

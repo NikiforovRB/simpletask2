@@ -1169,7 +1169,7 @@ function DateColumn({
 }
 
 /** The star of a favourite reminder, in the colour of the text around it. */
-function StarGlyph({ filled = false, className = '' }) {
+export function StarGlyph({ filled = false, className = '' }) {
   return (
     <svg className={className} width="12" height="12" viewBox="0 0 24 24" aria-hidden>
       <path
