@@ -191,6 +191,9 @@ export function KanbanCardPanel({
   // Whatever grows or shrinks once it is open — the notes, the dock, the panel
   // itself — the history stays at its newest touch, unless scrolled up from it.
   const hasTouches = touchCount > 0;
+  // The details stay pinned only while they leave the history room: long
+  // notes would otherwise run off the bottom with no way to scroll to them.
+  const [pinFits, setPinFits] = useState(true);
   useEffect(() => {
     const el = bodyRef.current;
     if (!crm || !el || typeof ResizeObserver === 'undefined') return undefined;
@@ -206,6 +209,9 @@ export function KanbanCardPanel({
       else if (byHand) atEnd = false;
     };
     const ro = new ResizeObserver(() => {
+      const top = el.firstElementChild;
+      // A margin either way, so that pinning, which changes the height a little, does not flip it back.
+      if (top) setPinFits((was) => top.offsetHeight <= el.clientHeight * (was ? 0.6 : 0.55));
       if (atEnd) el.scrollTop = el.scrollHeight;
     });
     ro.observe(el);
@@ -363,7 +369,7 @@ export function KanbanCardPanel({
         </header>
 
         <div className={`kanban-panel__body ${crm ? 'kanban-panel__body--crm' : ''}`} ref={bodyRef}>
-          <div className={crm ? 'kanban-panel__top kanban-panel__top--pinned' : 'kanban-panel__top'}>
+          <div className={crm && pinFits ? 'kanban-panel__top kanban-panel__top--pinned' : 'kanban-panel__top'}>
             <div className="kanban-panel__title-row" style={card.title_color ? { color: card.title_color } : undefined}>
               <textarea
                 ref={titleRef}

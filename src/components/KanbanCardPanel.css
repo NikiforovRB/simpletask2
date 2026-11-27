@@ -209,12 +209,6 @@
   pointer-events: none;
 }
 
-.kanban-panel__top--pinned .kanban-panel__desc {
-  max-height: 25vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
 /* Too short a screen — a phone on its side or with the keyboard up — has no
    room for both, and the card scrolls as a whole again. */
 @media (max-height: 560px) {

@@ -1045,7 +1045,8 @@ function KanbanColumn({
  */
 function DateColumn({
   group, width, settings, tasks, getSubtasks, boardLabels,
-  onToggleTask, onOpenCard, onAddCard, onCardMenu, onToggleFold, onClearReminder, onStarReminder, onDoneReminder, hasHover,
+  onToggleTask, onOpenCard, onAddCard, onCardMenu, onToggleFold, onClearReminder, onStarReminder, onDoneReminder,
+  onMoveReminder, hasHover,
   editingCardId, onTitleCommit, onEditDone, onMoveToToday,
 }) {
   const id = dateColumnId(group.key);
@@ -1161,6 +1162,7 @@ function DateColumn({
             onClear={onClearReminder}
             onStar={onStarReminder}
             onDone={onDoneReminder}
+            onMove={onMoveReminder}
           />
         )}
       </div>
@@ -1183,6 +1185,75 @@ export function StarGlyph({ filled = false, className = '' }) {
   );
 }
 
+/** Days ahead to the Monday of the next week: a week from a Monday, one from a Sunday. */
+const daysToNextMonday = () => 7 - ((new Date().getDay() + 6) % 7);
+
+/** What a right click on a reminder offers: putting it off by a day or two, or to next week, or taking it off. */
+function ReminderContextMenu({ at, onMove, onClear, onClose }) {
+  const ref = useRef(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { offsetWidth: w, offsetHeight: h } = el;
+    el.style.left = `${Math.max(8, Math.min(at.x, window.innerWidth - w - 8))}px`;
+    el.style.top = `${Math.max(8, Math.min(at.y, window.innerHeight - h - 8))}px`;
+    el.style.visibility = 'visible';
+  }, [at]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const item = (icon, label, onClick, extra = '') => (
+    <button
+      type="button"
+      className={`dashboard__context-menu-item ${extra}`}
+      onClick={() => {
+        onClick();
+        onClose();
+      }}
+    >
+      <img src={icon} alt="" className="dashboard__context-menu-item-icon" />
+      <span>{label}</span>
+    </button>
+  );
+
+  // Portalled out of the page, but its events still bubble through the board
+  // it is rendered in: none of them should open a card or pan the board.
+  const stop = (e) => e.stopPropagation();
+  return createPortal(
+    <div onPointerDown={stop} onClick={stop} onContextMenu={stop}>
+      <div
+        className="dashboard__context-menu-backdrop"
+        aria-hidden
+        onClick={onClose}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      />
+      <div
+        ref={ref}
+        className="dashboard__context-menu kanban-menu"
+        role="menu"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {item(zavtraIcon, 'Перенести на завтра', () => onMove(dueInDays(1)))}
+        {item(calIcon, 'Перенести на послезавтра', () => onMove(dueInDays(2)))}
+        {item(calendarIcon, 'Перенести на пн следующей недели', () => onMove(dueInDays(daysToNextMonday())))}
+        <div className="dashboard__context-menu-separator" aria-hidden />
+        {item(deleteDangerIcon, 'Удалить', onClear, 'dashboard__context-menu-item--danger')}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * The reminders of a day, under its cards. They are not cards themselves —
  * only a note of what to think of and when — so they are drawn as plain lines:
@@ -1193,9 +1264,18 @@ export function StarGlyph({ filled = false, className = '' }) {
  * them can be starred: the star goes before its text and the line to the top
  * of the day. `flush` when the day has no cards above them to keep apart from.
  */
-function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onClear, onStar, onDone }) {
+function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onClear, onStar, onDone, onMove }) {
+  const [menu, setMenu] = useState(null);
   return (
     <div className={`kanban-reminders ${flush ? 'kanban-reminders--flush' : ''}`}>
+      {menu && (
+        <ReminderContextMenu
+          at={menu.at}
+          onMove={(date) => onMove?.(menu.card.id, date)}
+          onClear={() => onClear?.(menu.card.id)}
+          onClose={() => setMenu(null)}
+        />
+      )}
       <div className="kanban-reminders__head">Напоминания</div>
       <ul className="kanban-reminders__list">
         {cards.map((card) => {
@@ -1205,6 +1285,11 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
             <li
               key={card.id}
               className={`kanban-reminder kanban-reminder--${reminderState(card.remind_date)} ${crm ? 'kanban-reminder--crm' : ''} ${starred ? 'kanban-reminder--starred' : ''}`}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setMenu({ card, at: { x: e.clientX, y: e.clientY } });
+              }}
             >
               {crm && <CrmCheck className="kanban-reminder__check" onPick={(el) => onDone?.(el, card)} />}
               <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
@@ -2480,6 +2565,7 @@ export function KanbanView({
               onToggleFold={(cardId, collapsed) => updateCard(cardId, { collapsed })}
               onClearReminder={(cardId) => updateCard(cardId, { remind_date: null, remind_time: null })}
               onStarReminder={(card) => updateCard(card.id, { remind_starred: !card.remind_starred })}
+              onMoveReminder={(cardId, date) => updateCard(cardId, { remind_date: date })}
               onDoneReminder={openDone}
               hasHover={hasHover}
               editingCardId={editingCardId}
