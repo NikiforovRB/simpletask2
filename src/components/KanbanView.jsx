@@ -1279,7 +1279,7 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
       <div className="kanban-reminders__head">Напоминания</div>
       <ul className="kanban-reminders__list">
         {cards.map((card) => {
-          const when = withDate ? formatReminder(card.remind_date, card.remind_time) : shortTime(card.remind_time);
+          const time = shortTime(card.remind_time);
           const starred = !!card.remind_starred;
           return (
             <li
@@ -1296,7 +1296,14 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
                 {!crm && <span className="kanban-reminder__dot" aria-hidden />}
                 <span className="kanban-reminder__text">
                   {starred && <StarGlyph filled className="kanban-reminder__star" />}
-                  {when && <span className="kanban-reminder__when">{when}</span>}
+                  {withDate ? (
+                    <span className="kanban-reminder__when">
+                      {formatDueDate(card.remind_date)}
+                      {time && <> • <span className="kanban-reminder__time">{time}</span></>}
+                    </span>
+                  ) : time && (
+                    <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
+                  )}
                   <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
                 </span>
               </button>
@@ -2139,9 +2146,10 @@ export function KanbanView({
     };
     const groups = bucketBy('due_date');
     const reminders = bucketBy('remind_date');
-    // The starred on top; then the earliest first, a reminder without a time
-    // being for the whole day and going before the timed ones.
-    const byReminder = (a, b) => Number(!!b.remind_starred) - Number(!!a.remind_starred)
+    // Those set for a time on top, then those for the whole day; within each
+    // the starred first, then the earliest.
+    const byReminder = (a, b) => Number(!!shortTime(b.remind_time)) - Number(!!shortTime(a.remind_time))
+      || Number(!!b.remind_starred) - Number(!!a.remind_starred)
       || a.remind_date.localeCompare(b.remind_date)
       || shortTime(a.remind_time).localeCompare(shortTime(b.remind_time))
       || (a.title || '').localeCompare(b.title || '');

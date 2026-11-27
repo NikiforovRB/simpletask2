@@ -341,6 +341,11 @@
   white-space: nowrap;
 }
 
+/* A reminder set for a time: the time stands out the same on any day. */
+.kanban-reminder__time {
+  color: #5a86ee;
+}
+
 .kanban-reminder__main:hover .kanban-reminder__title {
   color: var(--text-primary);
 }
