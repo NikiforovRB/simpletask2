@@ -527,7 +527,7 @@ const MORE_FIELDS = [
   { id: 'company', placeholder: 'Название компании' },
   { id: 'rubric', placeholder: 'Рубрика' },
   { id: 'address', placeholder: 'Адрес' },
-  { id: 'email', placeholder: 'Email', type: 'email' },
+  { id: 'email', placeholder: 'Email', inputMode: 'email' },
 ];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -547,15 +547,18 @@ function MoreField({ field, value: saved, onSave }) {
   }, [value]);
 
   const text = value.trim();
-  const link = field.id === 'email' && EMAIL_RE.test(text)
-    ? { href: `mailto:${text}`, title: 'Написать письмо', blank: false }
+  // Of several addresses, separated by commas, the letter goes to the first.
+  const firstEmail = text.split(/[,;\s]+/)[0];
+  const link = field.id === 'email' && EMAIL_RE.test(firstEmail)
+    ? { href: `mailto:${firstEmail}`, title: `Написать на ${firstEmail}`, blank: false }
     : field.id === 'address' && text
       ? { href: `https://yandex.ru/maps/?text=${encodeURIComponent(text)}`, title: 'Открыть на карте', blank: true }
       : null;
   return (
     <label className={`crm-more__field crm-more__field--${field.id}`}>
       <input
-        type={field.type || 'text'}
+        type="text"
+        inputMode={field.inputMode}
         autoComplete="off"
         autoCapitalize={field.id === 'email' ? 'off' : undefined}
         spellCheck={field.id === 'email' ? false : undefined}

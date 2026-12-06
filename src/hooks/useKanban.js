@@ -27,6 +27,19 @@ const ARCHIVE_MS = ARCHIVE_DAYS * 24 * 60 * 60 * 1000;
 const SYNC_DELAY = 300;
 /** The tables of the boards; touches have a hook of their own. */
 const BOARD_TABLES = new Set(['kanban_columns', 'kanban_cards', 'kanban_labels', 'kanban_sources']);
+// The API hands rows out a thousand at a time.
+const PAGE = 1000;
+
+/** Every row of a query, page by page; `build` makes the query afresh for each page. */
+async function readAll(build) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build().range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE) return { data: rows, error: null };
+  }
+}
 
 export function useKanban(boardIds) {
   const { user } = useAuth();
@@ -106,7 +119,10 @@ export function useKanban(boardIds) {
     const changesBefore = changes.current;
     const [colsRes, cardsRes, labelsRes, sourcesRes] = await Promise.all([
       supabase.from('kanban_columns').select('*').in('board_id', ids).order('position', { ascending: true }),
-      supabase.from('kanban_cards').select('*').in('board_id', ids).order('position', { ascending: true }),
+      // A client base easily runs past a page; the id keeps the pages from overlapping.
+      readAll(() => supabase.from('kanban_cards').select('*').in('board_id', ids)
+        .order('position', { ascending: true })
+        .order('id', { ascending: true })),
       supabase.from('kanban_labels').select('*').in('board_id', ids).order('position', { ascending: true }),
       supabase.from('kanban_sources').select('*').in('board_id', ids).order('position', { ascending: true }),
     ]);

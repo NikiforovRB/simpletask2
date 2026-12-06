@@ -276,6 +276,27 @@
   padding-right: 2px;
 }
 
+/* The rest of a long column, drawn when scrolled near. */
+.kanban-column__more {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.45rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.kanban-column__more:hover {
+  color: var(--text-secondary);
+  border-color: var(--border-strong);
+}
+
 /* The reminders of a day column, under its cards: plain lines on the column
    itself, not cards, so they read as notes beside the work rather than as more
    of it. */

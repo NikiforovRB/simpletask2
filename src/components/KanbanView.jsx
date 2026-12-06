@@ -88,6 +88,7 @@ import notificationIcon from '../assets/notification.svg';
 import checkIcon from '../assets/check.svg';
 import './KanbanView.css';
 
+const CARD_STEP = 80;
 const DEFAULT_DAY_PLAN = 20;
 const MAX_DAY_PLAN = 1000;
 const MIN_COLUMN_WIDTH = 180;
@@ -795,6 +796,24 @@ function KanbanColumn({
   const collapsed = !!column.collapsed;
   const stacked = !!settings.stacked;
   const accent = column.accent_color || DEFAULT_COLUMN_COLOR;
+  const atStart = !!settings.atStart;
+
+  // A column of a client base can hold thousands of cards: drawing them all
+  // at once would stall the board, so they come a part at a time as the end
+  // of the column scrolls near. Adding at the end needs the end in sight.
+  const [shownCount, setShownCount] = useState(CARD_STEP);
+  const moreRef = useRef(null);
+  const shown = cards.length > shownCount && !(composing && !atStart) ? cards.slice(0, shownCount) : cards;
+  const hidden = cards.length - shown.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !hidden) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setShownCount((n) => n + CARD_STEP);
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hidden, shownCount]);
 
   const commitTitle = () => {
     if (titleDraft === null) return;
@@ -805,7 +824,6 @@ function KanbanColumn({
 
   // The composer stands at whichever end of the list new cards join, and the
   // column is scrolled there so it is in sight while typing.
-  const atStart = !!settings.atStart;
   const scrollToComposer = () => {
     requestAnimationFrame(() => {
       const el = cardsElRef.current;
@@ -978,8 +996,8 @@ function KanbanColumn({
             onClose={() => setComposing(false)}
           />
         )}
-        <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-          {cards.map((card, i) => (
+        <SortableContext items={shown.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+          {shown.map((card, i) => (
             <div key={card.id}>
               <CardDropSlot columnId={column.id} index={i} />
               <SortableKanbanCard
@@ -1001,7 +1019,17 @@ function KanbanColumn({
             </div>
           ))}
         </SortableContext>
-        <CardDropSlot columnId={column.id} index={cards.length} tall={cards.length === 0 && !composing} />
+        <CardDropSlot columnId={column.id} index={shown.length} tall={cards.length === 0 && !composing} />
+        {hidden > 0 && (
+          <button
+            type="button"
+            ref={moreRef}
+            className="kanban-column__more"
+            onClick={() => setShownCount((n) => n + CARD_STEP * 5)}
+          >
+            Ещё {hidden}
+          </button>
+        )}
         {composing && !atStart && (
           <CardComposer
             onSubmit={(title) => {

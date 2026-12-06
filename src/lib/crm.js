@@ -38,15 +38,25 @@ export function meetingsOf(touches) {
   return out;
 }
 
-/**
- * The digits of a phone the way the world dials it: a Russian number typed
- * as 8 999… or 999… becomes 7 999…. Empty while there is too little to dial.
- */
-export function phoneDigits(phone) {
+const dialable = (phone) => {
   let d = String(phone || '').replace(/\D/g, '');
   if (d.length === 11 && d.startsWith('8')) d = `7${d.slice(1)}`;
   else if (d.length === 10 && d.startsWith('9')) d = `7${d}`;
   return d.length >= 6 ? d : '';
+};
+
+/**
+ * The digits of a phone the way the world dials it: a Russian number typed
+ * as 8 999… or 999… becomes 7 999…. Of several numbers, separated by commas,
+ * the first. Empty while there is too little to dial.
+ */
+export function phoneDigits(phone) {
+  return dialable(String(phone || '').split(/[,;]/)[0]);
+}
+
+/** Every number of a phone field, each the way phoneDigits gives it. */
+export function allPhoneDigits(phone) {
+  return String(phone || '').split(/[,;]/).map(dialable).filter(Boolean);
 }
 
 /**
@@ -106,7 +116,7 @@ export function clientIndex(cards) {
     card,
     title: fold(card.title),
     other: fold(`${card.company || ''}\n${card.email || ''}`),
-    digits: phoneDigits(card.phone) || String(card.phone || '').replace(/\D/g, ''),
+    digits: allPhoneDigits(card.phone).join(' ') || String(card.phone || '').replace(/\D/g, ''),
   }));
 }
 
