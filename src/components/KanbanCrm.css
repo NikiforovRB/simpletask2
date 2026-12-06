@@ -1451,6 +1451,153 @@ button.crm-stats__row:hover {
   }
 }
 
+/* ---- More about the client, folded away under a quiet button ---- */
+.crm-more {
+  margin: -0.15rem 0 0.6rem;
+}
+
+.crm-more__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.1rem;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.crm-more__toggle:hover,
+.crm-more__toggle:focus-visible {
+  outline: none;
+  opacity: 0.9;
+}
+
+.crm-more__count {
+  min-width: 1.05rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--bg-hover-strong);
+  font-size: 0.6875rem;
+  line-height: 1.05rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-more__chevron {
+  width: 0.8rem;
+  height: 0.8rem;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.crm-more--open .crm-more__chevron {
+  transform: rotate(180deg);
+}
+
+/* Unfolds to the height of its fields, whatever that is. */
+.crm-more__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease;
+}
+
+.crm-more--open .crm-more__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.crm-more__fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.crm-more--open .crm-more__fields {
+  padding-top: 0.45rem;
+}
+
+.crm-more__field {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0 0.3rem 0 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--bg-elev);
+  transition: border-color 0.15s ease;
+}
+
+.crm-more__field:focus-within {
+  border-color: var(--accent);
+}
+
+.crm-more__field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.crm-more__field input:focus {
+  outline: none;
+}
+
+.crm-more__field input::placeholder {
+  color: var(--text-dim);
+}
+
+.crm-more__link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 6px;
+  color: var(--text-dim);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.crm-more__link svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.crm-more__link:hover,
+.crm-more__link:focus-visible {
+  outline: none;
+  background: var(--bg-hover-strong);
+  color: var(--accent);
+}
+
+@media (min-width: 768px) {
+  .crm-more__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-more__body,
+  .crm-more__chevron {
+    transition-duration: 0.01s;
+  }
+}
+
 /* ---- Where the client came from: a field like «Сумма» that opens a list ---- */
 .crm-source {
   position: relative;

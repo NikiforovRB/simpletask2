@@ -58,6 +58,7 @@ import { dueCount, planItems } from '../lib/girls';
 import { BoardView } from '../components/BoardView';
 import { KanbanView } from '../components/KanbanView';
 import { KanbanCardPanel } from '../components/KanbanCardPanel';
+import { AccountSwitcher } from '../components/AccountSwitcher';
 import { CrmSearch } from '../components/CrmSearch';
 import { MindMapView } from '../components/MindMapView';
 import { GoalPlanView } from '../components/GoalPlanView';
@@ -1240,6 +1241,7 @@ export default function Dashboard() {
   );
   const {
     touches: kanbanTouches,
+    loaded: kanbanTouchesLoaded,
     addTouch: addKanbanTouch,
     updateTouch: updateKanbanTouch,
     deleteTouch: deleteKanbanTouch,
@@ -1325,6 +1327,10 @@ export default function Dashboard() {
       telegram: card.telegram || '',
       max_link: card.max_link || '',
       source_id: card.source_id ?? null,
+      company: card.company || '',
+      address: card.address || '',
+      rubric: card.rubric || '',
+      email: card.email || '',
       amount: card.amount ?? null,
     });
     if (!copy) return;
@@ -2090,6 +2096,7 @@ export default function Dashboard() {
                 {visibleMenuEntries.map(renderMenuEntry)}
               </SortableContext>
             </div>
+            <AccountSwitcher />
             <div className="dashboard-menu__bottom-tools">
               <button
                 type="button"
@@ -2162,6 +2169,7 @@ export default function Dashboard() {
                 +
                 <span className="dashboard-menu__add-project-text">Добавить проект</span>
               </button>
+              <AccountSwitcher />
               <div className="dashboard-menu__mobile-font-row">
                 {renderFontMenuButton()}
                 <button
@@ -2913,6 +2921,7 @@ export default function Dashboard() {
           onOpenCard={setOpenCardId}
           onUpdateBoard={updateProjectSettings}
           touches={kanbanTouches}
+          touchesLoaded={kanbanTouchesLoaded}
           onCompleteReminder={completeKanbanReminder}
         />
       )}

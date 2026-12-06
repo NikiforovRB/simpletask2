@@ -50,6 +50,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CalendarPopover } from './CalendarPopover';
 import { KanbanReminderPicker } from './KanbanReminderPicker';
 import { CheckGlyph, ContactButton, CrmCheck, CrmDoneForm, CrmStats } from './KanbanCrm';
+import { CrmDayPlan } from './CrmDayPlan';
 import { clientsOn } from '../lib/crm';
 import plusIcon from '../assets/plus.svg';
 import plusNavIcon from '../assets/plus-nav.svg';
@@ -87,6 +88,8 @@ import notificationIcon from '../assets/notification.svg';
 import checkIcon from '../assets/check.svg';
 import './KanbanView.css';
 
+const DEFAULT_DAY_PLAN = 20;
+const MAX_DAY_PLAN = 1000;
 const MIN_COLUMN_WIDTH = 180;
 const MAX_COLUMN_WIDTH = 640;
 const COLUMN_WIDTH_STEP = 10;
@@ -1725,6 +1728,30 @@ function BoardSettingsModal({ board, onChange, onClose }) {
     if (Number.isFinite(value)) applyWidth(value);
   };
 
+  // The touches a day, saved the same way: after the steps settle.
+  const [planDraft, setPlanDraft] = useState(null);
+  const [planTyped, setPlanTyped] = useState(null);
+  const planTimer = useRef(null);
+  useEffect(() => () => clearTimeout(planTimer.current), []);
+  const plan = planDraft ?? board.kanban_crm_day_plan ?? null;
+  const applyPlan = (value, now = false) => {
+    const next = value == null ? null : Math.max(1, Math.min(MAX_DAY_PLAN, Math.round(value)));
+    if (next === plan) return;
+    setPlanDraft(next);
+    clearTimeout(planTimer.current);
+    const save = () => {
+      setPlanDraft(null);
+      onChange({ kanban_crm_day_plan: next });
+    };
+    if (now) save();
+    else planTimer.current = setTimeout(save, 400);
+  };
+  const commitPlanTyped = () => {
+    const value = parseInt((planTyped ?? '').replace(/[^\d]/g, ''), 10);
+    setPlanTyped(null);
+    if (Number.isFinite(value) && value > 0) applyPlan(value, true);
+  };
+
   return (
     <div className="dashboard__settings-overlay" onClick={onClose}>
       <div className="dashboard__settings-popup dashboard__settings-popup--main" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -1760,6 +1787,74 @@ function BoardSettingsModal({ board, onChange, onClose }) {
               : 'Плашки держат списки задач. В режиме CRM плашка становится клиентом с историей касаний.'}
           </p>
         </div>
+
+        {crm && (
+          <div className="dashboard__settings-group">
+            <div className="dashboard__settings-title">План касаний на день</div>
+            {plan == null ? (
+              <div className="dashboard__settings-row">
+                <button type="button" className="kanban-settings__choice" onClick={() => applyPlan(DEFAULT_DAY_PLAN, true)}>
+                  Поставить план
+                </button>
+              </div>
+            ) : (
+              <div className="dashboard__settings-row kanban-settings__plan">
+                <div className="kanban-settings__stepper">
+                  <button
+                    type="button"
+                    className="kanban-settings__step"
+                    onClick={() => applyPlan(plan - 1)}
+                    disabled={plan <= 1}
+                    aria-label="Меньше"
+                  >
+                    −
+                  </button>
+                  {planTyped !== null ? (
+                    <input
+                      className="kanban-settings__value kanban-settings__value--input"
+                      value={planTyped}
+                      autoFocus
+                      inputMode="numeric"
+                      onChange={(e) => setPlanTyped(e.target.value)}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onBlur={commitPlanTyped}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                        if (e.key === 'Escape') setPlanTyped(null);
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="kanban-settings__value"
+                      onClick={() => setPlanTyped(String(plan))}
+                      title={`От 1 до ${MAX_DAY_PLAN}`}
+                    >
+                      {plan}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="kanban-settings__step"
+                    onClick={() => applyPlan(plan + 1)}
+                    disabled={plan >= MAX_DAY_PLAN}
+                    aria-label="Больше"
+                  >
+                    +
+                  </button>
+                </div>
+                <button type="button" className="kanban-settings__plan-off" onClick={() => applyPlan(null, true)}>
+                  Убрать план
+                </button>
+              </div>
+            )}
+            <p className="kanban-settings__hint">
+              {plan == null
+                ? 'С планом в левом нижнем углу доски появятся два столбика: синий — план, зелёный — касания за сегодня.'
+                : 'Синий столбик — план, зелёный — клиенты, с которыми сегодня было касание: каждый считается раз в день, как в статистике.'}
+            </p>
+          </div>
+        )}
 
         <div className="dashboard__settings-group">
           <div className="dashboard__settings-title">Ширина столбцов</div>
@@ -2022,7 +2117,7 @@ export function KanbanView({
   moveCard, moveCardToBoard, boards = [], planDay,
   dateFilter: savedDateFilter = null, onDateFilterChange,
   onToggleTask, onOpenCard, onUpdateBoard,
-  touches = [], onCompleteReminder,
+  touches = [], touchesLoaded = false, onCompleteReminder,
 }) {
   const hasHover = useMediaQuery('(hover: hover)');
   const crm = !!board.kanban_crm;
@@ -2669,6 +2764,16 @@ export function KanbanView({
             }}
           />
         </Popover>
+      )}
+
+      {crm && board.kanban_crm_day_plan > 0 && (
+        <CrmDayPlan
+          key={board.id}
+          plan={board.kanban_crm_day_plan}
+          touches={touches}
+          loaded={touchesLoaded}
+          onOpen={() => setStatsOpen(true)}
+        />
       )}
 
       {settingsOpen && (

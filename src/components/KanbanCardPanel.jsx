@@ -7,7 +7,7 @@ import { CalendarPopover } from './CalendarPopover';
 import { getContainerIdForCard } from '../lib/dnd';
 import { KanbanReminderPicker } from './KanbanReminderPicker';
 import {
-  CheckGlyph, ContactButton, CrmDoneForm, CrmSourcePicker, CrmStagePicker, MessengerIcon, PhoneGlyph,
+  CheckGlyph, ContactButton, CrmDoneForm, CrmMoreInfo, CrmSourcePicker, CrmStagePicker, MessengerIcon, PhoneGlyph,
 } from './KanbanCrm';
 import { TouchComposer, TouchHistory } from './KanbanTouches';
 import { MESSENGERS, callHref, contactAction, maxLink, messengerLabel, telegramHandle } from '../lib/crm';
@@ -528,6 +528,7 @@ export function KanbanCardPanel({
                 </div>
               </div>
             )}
+            <CrmMoreInfo card={card} onUpdate={(patch) => onUpdateCard(cardId, patch)} />
 
             {!crm && (
               <div className="kanban-panel__meta">

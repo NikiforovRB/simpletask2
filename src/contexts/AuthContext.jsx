@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { forgetOwnerSession, isImpersonating, readSwitch, switchAccount } from '../lib/accountSwitch';
 
 const AuthContext = createContext(null);
 
@@ -54,6 +55,7 @@ export function AuthProvider({ children }) {
   const isChosen = chosenLoaded && chosen.value;
 
   const signIn = async (email, password) => {
+    forgetOwnerSession();
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
@@ -63,6 +65,7 @@ export function AuthProvider({ children }) {
   };
 
   const signUp = async (email, password) => {
+    forgetOwnerSession();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -72,13 +75,26 @@ export function AuthProvider({ children }) {
     return { data, error };
   };
 
+  // In an account entered from the switcher, «Выйти» leads back to the
+  // superadmin's own; signing out everywhere would throw its owner out too.
+  const impersonating = useMemo(() => isImpersonating(userId), [userId]);
   const signOut = async () => {
+    if (isImpersonating(userId)) {
+      try {
+        await switchAccount(readSwitch().owner);
+        return;
+      } catch {
+        await supabase.auth.signOut({ scope: 'local' });
+        return;
+      }
+    }
+    forgetOwnerSession();
     await supabase.auth.signOut();
   };
 
   const isSuperAdmin = (user?.email ?? '').toLowerCase() === SUPERADMIN_EMAIL;
 
-  const value = { user, loading, signIn, signUp, signOut, isSuperAdmin, isChosen, chosenLoaded };
+  const value = { user, loading, signIn, signUp, signOut, isSuperAdmin, impersonating, isChosen, chosenLoaded };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

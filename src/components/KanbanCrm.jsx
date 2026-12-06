@@ -522,6 +522,124 @@ export function CrmSourcePicker({ sources, sourceId, onPick, onAdd, onUpdate, on
   );
 }
 
+const MORE_INFO_KEY = 'crm-more-info-open';
+const MORE_FIELDS = [
+  { id: 'company', placeholder: 'Название компании' },
+  { id: 'rubric', placeholder: 'Рубрика' },
+  { id: 'address', placeholder: 'Адрес' },
+  { id: 'email', placeholder: 'Email', type: 'email' },
+];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** One field of the more-about-the-client block, saved on a pause and on leaving it. */
+function MoreField({ field, value: saved, onSave }) {
+  const [value, setValue] = useState(saved || '');
+  const [seen, setSeen] = useState(saved || '');
+  if ((saved || '') !== seen) {
+    setSeen(saved || '');
+    setValue(saved || '');
+  }
+  useEffect(() => {
+    if (value === (saved || '')) return undefined;
+    const t = setTimeout(() => onSave(value), 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const text = value.trim();
+  const link = field.id === 'email' && EMAIL_RE.test(text)
+    ? { href: `mailto:${text}`, title: 'Написать письмо', blank: false }
+    : field.id === 'address' && text
+      ? { href: `https://yandex.ru/maps/?text=${encodeURIComponent(text)}`, title: 'Открыть на карте', blank: true }
+      : null;
+  return (
+    <label className={`crm-more__field crm-more__field--${field.id}`}>
+      <input
+        type={field.type || 'text'}
+        autoComplete="off"
+        autoCapitalize={field.id === 'email' ? 'off' : undefined}
+        spellCheck={field.id === 'email' ? false : undefined}
+        value={value}
+        placeholder={field.placeholder}
+        aria-label={field.placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => {
+          const next = value.trim();
+          if (next !== value) setValue(next);
+          if (next !== (saved || '')) onSave(next);
+        }}
+      />
+      {link && (
+        <a
+          className="crm-more__link"
+          href={link.href}
+          target={link.blank ? '_blank' : undefined}
+          rel="noreferrer"
+          title={link.title}
+          aria-label={link.title}
+        >
+          {field.id === 'email' ? (
+            <svg viewBox="0 0 16 16" aria-hidden>
+              <rect x="2" y="3.5" width="12" height="9" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M2.6 4.5L8 8.6l5.4-4.1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 16 16" aria-hidden>
+              <path d="M8 14.2s4.4-4.1 4.4-7.6A4.4 4.4 0 0 0 3.6 6.6c0 3.5 4.4 7.6 4.4 7.6Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              <circle cx="8" cy="6.6" r="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+          )}
+        </a>
+      )}
+    </label>
+  );
+}
+
+/**
+ * What else is known about the client — the company, its address, its line of
+ * business and an email — folded away under a quiet button until it is asked
+ * for. Open or folded, it stays so from one card to the next.
+ */
+export function CrmMoreInfo({ card, onUpdate }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(MORE_INFO_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    setOpen((v) => {
+      try {
+        localStorage.setItem(MORE_INFO_KEY, v ? '0' : '1');
+      } catch {
+        /* private mode */
+      }
+      return !v;
+    });
+  };
+  const filled = MORE_FIELDS.filter((f) => (card[f.id] || '').trim()).length;
+
+  return (
+    <div className={`crm-more ${open ? 'crm-more--open' : ''}`}>
+      <button type="button" className="crm-more__toggle" aria-expanded={open} onClick={toggle}>
+        <span>{open ? 'Скрыть дополнительную информацию' : 'Показать больше информации'}</span>
+        {!open && filled > 0 && <span className="crm-more__count">{filled}</span>}
+        <svg className="crm-more__chevron" viewBox="0 0 16 16" aria-hidden>
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div className="crm-more__body" inert={!open}>
+        <div className="crm-more__fields">
+          {MORE_FIELDS.map((f) => (
+            <MoreField key={f.id} field={f} value={card[f.id]} onSave={(v) => onUpdate({ [f.id]: v })} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const NEXT_DAYS = [
   { offset: 1, label: 'Завтра' },
   { offset: 2, label: 'Послезавтра' },

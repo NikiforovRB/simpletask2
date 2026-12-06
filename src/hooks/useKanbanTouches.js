@@ -21,6 +21,8 @@ export function useKanbanTouches(boardId) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [touches, setTouches] = useState([]);
+  // The board whose touches are in, so that their arrival isn't taken for new ones.
+  const [loadedFor, setLoadedFor] = useState(null);
   // A board left before its touches arrived must not have them shown on the next.
   const request = useRef(0);
 
@@ -28,6 +30,7 @@ export function useKanbanTouches(boardId) {
     const mine = ++request.current;
     if (!userId || !boardId) {
       setTouches([]);
+      setLoadedFor(null);
       return;
     }
     const rows = [];
@@ -43,6 +46,7 @@ export function useKanbanTouches(boardId) {
       if (!data || data.length < PAGE) break;
     }
     setTouches(rows.sort(byTime));
+    setLoadedFor(boardId);
   }, [userId, boardId]);
 
   useEffect(() => {
@@ -99,5 +103,6 @@ export function useKanbanTouches(boardId) {
     if (error) await fetchAll();
   }, [fetchAll]);
 
-  return { touches, addTouch, updateTouch, deleteTouch };
+  const loaded = !!boardId && loadedFor === boardId;
+  return { touches, loaded, addTouch, updateTouch, deleteTouch };
 }

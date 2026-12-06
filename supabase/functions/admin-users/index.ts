@@ -90,6 +90,38 @@ Deno.serve(async (req: Request) => {
       return json({ users });
     }
 
+    // Just who is there, for the account switcher.
+    if (action === 'accounts') {
+      const { data: list, error } = await admin.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      });
+      if (error) return json({ error: error.message }, 400);
+      const accounts = (list?.users ?? [])
+        .filter((u) => u.email)
+        .map((u) => ({ id: u.id, email: u.email }));
+      return json({ accounts });
+    }
+
+    // A one-time sign-in token for another account: the superadmin's switcher
+    // exchanges it for a session of that account. No email is sent.
+    if (action === 'impersonate') {
+      const id = String(body.id ?? '');
+      if (!id) return json({ error: 'Не указан id' }, 400);
+      const { data: found, error: findErr } = await admin.auth.admin.getUserById(id);
+      const email = found?.user?.email ?? '';
+      if (findErr || !email) return json({ error: 'Пользователь не найден' }, 404);
+      const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
+        type: 'magiclink',
+        email,
+      });
+      const tokenHash = link?.properties?.hashed_token ?? '';
+      if (linkErr || !tokenHash) {
+        return json({ error: linkErr?.message ?? 'Не удалось войти в аккаунт' }, 400);
+      }
+      return json({ id, email, token_hash: tokenHash });
+    }
+
     if (action === 'create') {
       const email = String(body.email ?? '').trim().toLowerCase();
       const password = String(body.password ?? '');

@@ -105,14 +105,15 @@ export function clientIndex(cards) {
   return cards.map((card) => ({
     card,
     title: fold(card.title),
+    other: fold(`${card.company || ''}\n${card.email || ''}`),
     digits: phoneDigits(card.phone) || String(card.phone || '').replace(/\D/g, ''),
   }));
 }
 
 /**
- * Clients whose name holds the query, or whose phone does when the query is a
- * number — "8 999", "+7 999", "999-12" all find +7 999 12…. Those whose name
- * starts with it come first. Nothing for less than two characters.
+ * Clients whose name, company or email holds the query, or whose phone does
+ * when the query is a number — "8 999", "+7 999", "999-12" all find +7 999 12….
+ * Those whose name starts with it come first. Nothing for less than two characters.
  */
 export function searchClients(index, query, limit = 30) {
   const q = fold(query).trim();
@@ -126,7 +127,7 @@ export function searchClients(index, query, limit = 30) {
     const at = row.title.indexOf(q);
     const byPhone = qd.length >= 2 && row.digits && (row.digits.includes(qd) || (alt && row.digits.includes(alt)));
     if (at === 0) first.push(row.card);
-    else if (at > 0 || byPhone) rest.push(row.card);
+    else if (at > 0 || byPhone || (!isNumber && row.other.includes(q))) rest.push(row.card);
     if (first.length >= limit) break;
   }
   return first.concat(rest).slice(0, limit);
