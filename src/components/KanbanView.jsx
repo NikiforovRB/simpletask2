@@ -2145,7 +2145,7 @@ export function KanbanView({
   moveCard, moveCardToBoard, boards = [], planDay,
   dateFilter: savedDateFilter = null, onDateFilterChange,
   onToggleTask, onOpenCard, onUpdateBoard,
-  touches = [], touchesLoaded = false, onCompleteReminder,
+  touches = [], touchesLoaded = false, onCompleteReminder, cardOpen = false,
 }) {
   const hasHover = useMediaQuery('(hover: hover)');
   const crm = !!board.kanban_crm;
@@ -2800,6 +2800,7 @@ export function KanbanView({
           plan={board.kanban_crm_day_plan}
           touches={touches}
           loaded={touchesLoaded}
+          raised={cardOpen}
           onOpen={() => setStatsOpen(true)}
         />
       )}

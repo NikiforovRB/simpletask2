@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { dueInDays } from '../lib/kanbanCards';
 import { clientsOn } from '../lib/crm';
 import './CrmDayPlan.css';
 
 // The height of the plan, in px: the blue bar, and the line the green one is to reach.
-const GOAL = 64;
+const GOAL = 76;
 // Past the plan the green bar keeps growing, up to half as high again.
 const MAX_RATIO = 1.5;
 // Room above the bars for their numbers.
-const HEADROOM = 18;
+const HEADROOM = 22;
+// The gap kept between the plan and a client card open beside it.
+const PANEL_GAP = 16;
 const BURST_MS = 1700;
 const CHEER_MS = 2800;
 
@@ -53,7 +55,7 @@ function useToday() {
  * today. Each one makes it spring up with sparks and a «+1»; reaching the plan
  * sets off confetti.
  */
-export function CrmDayPlan({ plan, touches, loaded, onOpen }) {
+export function CrmDayPlan({ plan, touches, loaded, raised = false, onOpen }) {
   const today = useToday();
   const fact = useMemo(() => clientsOn(touches, today), [touches, today]);
   const ratio = plan > 0 ? fact / plan : 0;
@@ -127,6 +129,24 @@ export function CrmDayPlan({ plan, touches, loaded, onOpen }) {
     }
   }, [last]);
 
+  // Over an open client card the plan stays in sight, as long as the card
+  // leaves it room: the touches made there are what it counts.
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    if (!raised) return undefined;
+    const check = () => {
+      const r = rootRef.current?.getBoundingClientRect();
+      if (!r) return;
+      // The card slides in, so its place is read without the slide.
+      const edge = document.querySelector('.kanban-panel')?.offsetLeft ?? window.innerWidth;
+      setFits(r.right + PANEL_GAP <= edge);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [raised]);
+  const above = raised && fits;
+
   const fillHeight = ready ? Math.min(ratio, MAX_RATIO) * GOAL : 0;
   const celebrating = bursts.some((b) => b.reached);
 
@@ -134,7 +154,9 @@ export function CrmDayPlan({ plan, touches, loaded, onOpen }) {
     <button
       type="button"
       ref={rootRef}
-      className={['crm-plan', done && 'crm-plan--done', ready && 'crm-plan--ready'].filter(Boolean).join(' ')}
+      className={['crm-plan', done && 'crm-plan--done', ready && 'crm-plan--ready', above && 'crm-plan--above']
+        .filter(Boolean).join(' ')}
+      tabIndex={above ? -1 : undefined}
       onClick={onOpen}
       title={`План на сегодня: ${plan}. Сделано: ${fact} (${pct}%)`}
       aria-label={`План на сегодня: ${plan}. Сделано: ${fact}, ${pct}%`}

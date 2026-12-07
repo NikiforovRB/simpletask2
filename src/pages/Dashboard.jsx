@@ -2923,6 +2923,7 @@ export default function Dashboard() {
           touches={kanbanTouches}
           touchesLoaded={kanbanTouchesLoaded}
           onCompleteReminder={completeKanbanReminder}
+          cardOpen={!!openCard}
         />
       )}
 
