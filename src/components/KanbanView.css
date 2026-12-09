@@ -382,7 +382,8 @@
 }
 
 .kanban-reminder__fav,
-.kanban-reminder__clear {
+.kanban-reminder__clear,
+.kanban-reminder__drag {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -401,15 +402,18 @@
 }
 
 .kanban-reminder:hover .kanban-reminder__fav,
-.kanban-reminder--starred .kanban-reminder__fav,
 .kanban-reminder__fav:focus-visible,
 .kanban-reminder:hover .kanban-reminder__clear,
-.kanban-reminder__clear:focus-visible {
+.kanban-reminder__clear:focus-visible,
+.kanban-reminder:hover .kanban-reminder__drag,
+.kanban-reminder__drag:focus-visible,
+.kanban-reminder--dragging .kanban-reminder__drag {
   opacity: 1;
 }
 
 .kanban-reminder__fav:hover,
-.kanban-reminder__clear:hover {
+.kanban-reminder__clear:hover,
+.kanban-reminder__drag:hover {
   background: var(--bg-hover-strong);
   color: var(--text-primary);
 }
@@ -419,19 +423,45 @@
   height: 11px;
 }
 
-/* A starred one keeps its star lit, in the colour of its text. */
-.kanban-reminder--starred .kanban-reminder__fav {
-  color: var(--text-secondary);
+/* The grip of a pinned one, at the right end of its line. */
+.kanban-reminder__drag {
+  margin-top: calc(0.3rem + (0.8125rem * 1.35 - 1.5rem) / 2);
+  cursor: grab;
+  touch-action: none;
 }
 
-/* Under a finger there is no hover to bring the cross out. The star stays
-   quieter there: it is the cross and the chat that are reached for. */
+.kanban-reminder__drag img {
+  width: 0.9rem;
+  height: 0.9rem;
+  object-fit: contain;
+}
+
+.kanban-reminder--dragging {
+  position: relative;
+  z-index: 2;
+  border-radius: 8px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-elev);
+}
+
+.kanban-reminder--dragging .kanban-reminder__drag {
+  cursor: grabbing;
+}
+
+/* The rest of the day's reminders, kept well apart from the pinned ones. */
+.kanban-reminders__rest {
+  margin-top: 40px;
+}
+
+/* Under a finger there is no hover to bring the cross out. The star and the
+   grip stay quieter there: it is the cross and the chat that are reached for. */
 @media (hover: none) {
   .kanban-reminder__clear {
     opacity: 1;
   }
 
-  .kanban-reminder__fav {
+  .kanban-reminder__fav,
+  .kanban-reminder__drag {
     opacity: 0.6;
   }
 }

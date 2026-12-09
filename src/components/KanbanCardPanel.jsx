@@ -445,8 +445,8 @@ export function KanbanCardPanel({
                   className={`kanban-panel__star ${card.remind_starred ? 'kanban-panel__star--on' : ''}`}
                   onClick={() => onUpdateCard(cardId, { remind_starred: !card.remind_starred })}
                   aria-pressed={!!card.remind_starred}
-                  aria-label={card.remind_starred ? 'Убрать из избранного' : 'В избранное'}
-                  title={card.remind_starred ? 'Убрать из избранного' : 'В избранное: напоминание встанет первым в списке дня'}
+                  aria-label={card.remind_starred ? 'Открепить' : 'Закрепить'}
+                  title={card.remind_starred ? 'Открепить' : 'Закрепить: напоминание встанет в «Закреплённые» своего дня'}
                 >
                   <StarGlyph filled={!!card.remind_starred} />
                 </button>

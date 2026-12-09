@@ -330,6 +330,14 @@ export function useKanban(boardIds) {
       if (!('remind_starred' in full)) full = { ...full, remind_starred: false };
       if (!('remind_note' in full)) full = { ...full, remind_note: '', remind_note_color: null };
     }
+    // A place among the pinned reminders is one in the list of a day: unpinned,
+    // or put off to another day, the reminder gives it up.
+    if (!('remind_pin_position' in full)) {
+      const was = cardsRef.current.find((c) => c.id === id);
+      const unpinned = 'remind_starred' in full && !full.remind_starred;
+      const moved = 'remind_date' in full && full.remind_date !== was?.remind_date;
+      if ((unpinned || moved) && was?.remind_pin_position != null) full = { ...full, remind_pin_position: null };
+    }
     // A card losing its date returns to the stage board. If the column it used
     // to sit in has since been deleted, it joins the first one still standing,
     // so it never ends up with neither a date nor a place to be seen in.

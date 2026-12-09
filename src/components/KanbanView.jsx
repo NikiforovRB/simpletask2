@@ -949,7 +949,7 @@ function KanbanColumn({
 function DateColumn({
   group, width, settings, tasks, getSubtasks, boardLabels,
   onToggleTask, onOpenCard, onAddCard, onCardMenu, onToggleFold, onClearReminder, onStarReminder, onDoneReminder,
-  onMoveReminder, hasHover,
+  onMoveReminder, onReorderPinned, hasHover,
   editingCardId, onTitleCommit, onEditDone, onMoveToToday,
 }) {
   const id = dateColumnId(group.key);
@@ -1061,11 +1061,13 @@ function DateColumn({
             withDate={group.key === OVERDUE_KEY}
             flush={group.cards.length === 0 && !composing}
             crm={!!settings.crm}
+            showContact={settings.remindContact !== false}
             onOpen={onOpenCard}
             onClear={onClearReminder}
             onStar={onStarReminder}
             onDone={onDoneReminder}
             onMove={onMoveReminder}
+            onReorderPinned={onReorderPinned}
           />
         )}
       </div>
@@ -1163,13 +1165,32 @@ function ReminderContextMenu({ at, onMove, onClear, onClose }) {
  * the coloured dot of the reminder, its time, and the card it belongs to,
  * which a press opens. The cross takes the reminder off once it is dealt with.
  * On a CRM board these are the clients to get back to that day: the dot is the
- * box that ticks the task off, and the cross gives way to the chat. Any of
- * them can be starred: its star then stays lit and the line goes to the top
- * of the day. A comment on the reminder goes under its text, in its colour.
+ * box that ticks the task off, and the cross gives way to the chat, unless the
+ * board is set to leave it out. Any of them can be starred: it is then pinned,
+ * in a list of its own above the rest, put in order by dragging. A comment on
+ * the reminder goes under its text, in its colour.
  * `flush` when the day has no cards above them to keep apart from.
  */
-function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onClear, onStar, onDone, onMove }) {
+function DayReminders({
+  cards, withDate, flush = false, crm = false, showContact = true,
+  onOpen, onClear, onStar, onDone, onMove, onReorderPinned,
+}) {
   const [menu, setMenu] = useState(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const pinned = cards.filter((c) => c.remind_starred);
+  const rest = cards.filter((c) => !c.remind_starred);
+  const row = {
+    withDate, crm, showContact, onOpen, onClear, onStar, onDone,
+    onMenu: (card, at) => setMenu({ card, at }),
+  };
+
+  const dropPinned = ({ active, over }) => {
+    if (!over || active.id === over.id) return;
+    const from = pinned.findIndex((c) => c.id === active.id);
+    const to = pinned.findIndex((c) => c.id === over.id);
+    if (from >= 0 && to >= 0) onReorderPinned?.(arrayMove(pinned, from, to));
+  };
+
   return (
     <div className={`kanban-reminders ${flush ? 'kanban-reminders--flush' : ''}`}>
       {menu && (
@@ -1180,76 +1201,136 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
           onClose={() => setMenu(null)}
         />
       )}
-      <div className="kanban-reminders__head">Напоминания</div>
-      <ul className="kanban-reminders__list">
-        {cards.map((card) => {
-          const time = shortTime(card.remind_time);
-          const starred = !!card.remind_starred;
-          return (
-            <li
-              key={card.id}
-              className={`kanban-reminder kanban-reminder--${reminderState(card.remind_date)} ${crm ? 'kanban-reminder--crm' : ''} ${starred ? 'kanban-reminder--starred' : ''}`}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setMenu({ card, at: { x: e.clientX, y: e.clientY } });
-              }}
-            >
-              {crm && <CrmCheck className="kanban-reminder__check" onPick={(el) => onDone?.(el, card)} />}
-              <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
-                {!crm && <span className="kanban-reminder__dot" aria-hidden />}
-                <span className="kanban-reminder__text">
-                  {withDate ? (
-                    <span className="kanban-reminder__when">
-                      {formatDueDate(card.remind_date)}
-                      {time && <> • <span className="kanban-reminder__time">{time}</span></>}
-                    </span>
-                  ) : time && (
-                    <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
-                  )}
-                  <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
-                  {card.remind_note && (
-                    <span
-                      className="kanban-reminder__note"
-                      style={card.remind_note_color ? { color: card.remind_note_color } : undefined}
-                    >
-                      {card.remind_note}
-                    </span>
-                  )}
-                </span>
-              </button>
-              {onStar && (
-                <button
-                  type="button"
-                  className="kanban-reminder__fav"
-                  onClick={() => onStar(card)}
-                  aria-pressed={starred}
-                  aria-label={starred ? 'Убрать из избранного' : 'В избранное'}
-                  title={starred ? 'Убрать из избранного' : 'В избранное'}
-                >
-                  <StarGlyph filled={starred} />
-                </button>
-              )}
-              {crm ? (
-                <ContactButton card={card} className="kanban-reminder__reach" />
-              ) : (
-                <button
-                  type="button"
-                  className="kanban-reminder__clear"
-                  onClick={() => onClear?.(card.id)}
-                  aria-label="Убрать напоминание"
-                  title="Убрать напоминание"
-                >
-                  <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden>
-                    <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                  </svg>
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {pinned.length > 0 && (
+        <>
+          <div className="kanban-reminders__head">Закреплённые</div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[alongTheList]}
+            onDragEnd={dropPinned}
+          >
+            <SortableContext items={pinned.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+              <ul className="kanban-reminders__list">
+                {pinned.map((card) => (
+                  <SortableReminderRow key={card.id} card={card} {...row} />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
+        </>
+      )}
+      {rest.length > 0 && (
+        <div className={pinned.length > 0 ? 'kanban-reminders__rest' : undefined}>
+          <div className="kanban-reminders__head">Напоминания</div>
+          <ul className="kanban-reminders__list">
+            {rest.map((card) => <ReminderRow key={card.id} card={card} {...row} />)}
+          </ul>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** A reminder being dragged moves up and down its list, never sideways. */
+const alongTheList = ({ transform }) => ({ ...transform, x: 0 });
+
+/** A pinned reminder: one of the list that is put in order by hand. */
+function SortableReminderRow(props) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.card.id });
+  return (
+    <ReminderRow
+      {...props}
+      rowRef={setNodeRef}
+      rowStyle={{ transform: CSS.Translate.toString(transform), transition }}
+      dragging={isDragging}
+      grip={{ attributes, listeners }}
+    />
+  );
+}
+
+/** One line of the reminders of a day; `grip` gives it the handle to drag it by. */
+function ReminderRow({
+  card, withDate, crm, showContact, onOpen, onClear, onStar, onDone, onMenu,
+  rowRef, rowStyle, dragging = false, grip,
+}) {
+  const time = shortTime(card.remind_time);
+  const starred = !!card.remind_starred;
+  return (
+    <li
+      ref={rowRef}
+      style={rowStyle}
+      className={`kanban-reminder kanban-reminder--${reminderState(card.remind_date)} ${crm ? 'kanban-reminder--crm' : ''} ${starred ? 'kanban-reminder--starred' : ''} ${dragging ? 'kanban-reminder--dragging' : ''}`}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onMenu(card, { x: e.clientX, y: e.clientY });
+      }}
+    >
+      {crm && <CrmCheck className="kanban-reminder__check" onPick={(el) => onDone?.(el, card)} />}
+      <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
+        {!crm && <span className="kanban-reminder__dot" aria-hidden />}
+        <span className="kanban-reminder__text">
+          {withDate ? (
+            <span className="kanban-reminder__when">
+              {formatDueDate(card.remind_date)}
+              {time && <> • <span className="kanban-reminder__time">{time}</span></>}
+            </span>
+          ) : time && (
+            <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
+          )}
+          <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
+          {card.remind_note && (
+            <span
+              className="kanban-reminder__note"
+              style={card.remind_note_color ? { color: card.remind_note_color } : undefined}
+            >
+              {card.remind_note}
+            </span>
+          )}
+        </span>
+      </button>
+      {onStar && (
+        <button
+          type="button"
+          className="kanban-reminder__fav"
+          onClick={() => onStar(card)}
+          aria-pressed={starred}
+          aria-label={starred ? 'Открепить' : 'Закрепить'}
+          title={starred ? 'Открепить' : 'Закрепить'}
+        >
+          <StarGlyph filled={starred} />
+        </button>
+      )}
+      {/* Before the chat, so that the chats of all the lines stay in one row. */}
+      {grip && (
+        <button
+          type="button"
+          className="kanban-reminder__drag"
+          {...grip.attributes}
+          {...grip.listeners}
+          aria-label="Перетащить напоминание"
+          title="Перетащить"
+        >
+          <img src={dragIcon} alt="" />
+        </button>
+      )}
+      {crm ? (
+        showContact && <ContactButton card={card} className="kanban-reminder__reach" />
+      ) : (
+        <button
+          type="button"
+          className="kanban-reminder__clear"
+          onClick={() => onClear?.(card.id)}
+          aria-label="Убрать напоминание"
+          title="Убрать напоминание"
+        >
+          <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
+    </li>
   );
 }
 
@@ -1844,6 +1925,20 @@ function BoardSettingsModal({ board, onChange, onClose }) {
           )}
         </div>
 
+        {crm && (
+          <div className="dashboard__settings-group">
+            <div className="dashboard__settings-title">Список напоминаний</div>
+            <label className="dashboard__settings-check">
+              <input
+                type="checkbox"
+                checked={board.kanban_remind_contact !== false}
+                onChange={(e) => onChange({ kanban_remind_contact: e.target.checked })}
+              />
+              <span>Иконка мессенджера</span>
+            </label>
+          </div>
+        )}
+
         <div className="dashboard__settings-group">
           <div className="dashboard__settings-title">Создание плашек</div>
           <div className="dashboard__settings-row kanban-settings__pair">
@@ -2150,12 +2245,19 @@ export function KanbanView({
     const groups = bucketBy('due_date');
     const reminders = bucketBy('remind_date');
     // Those set for a time on top, then those for the whole day; within each
-    // the starred first, then the earliest.
+    // the earliest first.
     const byReminder = (a, b) => Number(!!shortTime(b.remind_time)) - Number(!!shortTime(a.remind_time))
-      || Number(!!b.remind_starred) - Number(!!a.remind_starred)
       || a.remind_date.localeCompare(b.remind_date)
       || shortTime(a.remind_time).localeCompare(shortTime(b.remind_time))
       || (a.title || '').localeCompare(b.title || '');
+    // The pinned ones go first, in the order they were dragged into; one not
+    // placed yet joins them at the end.
+    const pinPlace = (c) => c.remind_pin_position ?? Number.MAX_VALUE;
+    const byPin = (a, b) => pinPlace(a) - pinPlace(b) || byReminder(a, b);
+    const sortReminders = (list = []) => [
+      ...list.filter((c) => c.remind_starred).sort(byPin),
+      ...list.filter((c) => !c.remind_starred).sort(byReminder),
+    ];
 
     const out = [];
     if (groups.has(OVERDUE_KEY) || reminders.has(OVERDUE_KEY)) {
@@ -2166,7 +2268,7 @@ export function KanbanView({
         // A column of several days at once has one sensible order: the oldest
         // debt at the top.
         cards: (groups.get(OVERDUE_KEY) || []).sort((a, b) => a.due_date.localeCompare(b.due_date) || byDay(a, b)),
-        reminders: (reminders.get(OVERDUE_KEY) || []).sort(byReminder),
+        reminders: sortReminders(reminders.get(OVERDUE_KEY)),
       });
     }
     Array.from(new Set([...groups.keys(), ...reminders.keys()]))
@@ -2177,7 +2279,7 @@ export function KanbanView({
         title: dateColumnTitle(day),
         accent: day === today ? TODAY_ACCENT : DAY_ACCENT,
         cards: (groups.get(day) || []).sort(byDay),
-        reminders: (reminders.get(day) || []).sort(byReminder),
+        reminders: sortReminders(reminders.get(day)),
       }));
     return out;
   }, [dateFilter, visibleCards, byDay]);
@@ -2208,6 +2310,7 @@ export function KanbanView({
     atStart,
     stacked,
     crm,
+    remindContact: board.kanban_remind_contact !== false,
   };
 
   const today = dueInDays(0);
@@ -2577,6 +2680,9 @@ export function KanbanView({
               onClearReminder={(cardId) => updateCard(cardId, { remind_date: null, remind_time: null })}
               onStarReminder={(card) => updateCard(card.id, { remind_starred: !card.remind_starred })}
               onMoveReminder={(cardId, date) => updateCard(cardId, { remind_date: date })}
+              onReorderPinned={(ordered) => ordered.forEach((c, i) => {
+                if (c.remind_pin_position !== i) updateCard(c.id, { remind_pin_position: i });
+              })}
               onDoneReminder={openDone}
               hasHover={hasHover}
               editingCardId={editingCardId}
