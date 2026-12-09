@@ -43,6 +43,93 @@ function useAutoGrow(value) {
 }
 
 /**
+ * A comment on the reminder of a card — what to bring up, what to check — on
+ * one line under it, growing as it is written. The dot before it picks its
+ * colour from those of the cards; grey until one is picked. It is saved on the
+ * way out of the field, or by Enter; Shift+Enter starts a new line.
+ */
+function ReminderNote({ card, onUpdateCard }) {
+  const saved = card.remind_note || '';
+  const [text, setText] = useState(saved);
+  const [seen, setSeen] = useState(saved);
+  const [editing, setEditing] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const colorRef = useRef(null);
+  const inputRef = useAutoGrow(text);
+  // Typed and not saved yet: kept for a panel closed with the field still in use.
+  const unsaved = useRef(null);
+
+  // Changed from elsewhere — on another device, or by someone sharing the board.
+  if (saved !== seen) {
+    setSeen(saved);
+    if (!editing) setText(saved);
+  }
+
+  const cardId = card.id;
+  const save = (value) => {
+    unsaved.current = null;
+    const next = value.trim();
+    if (next !== text) setText(next);
+    if (next !== saved) onUpdateCard(cardId, { remind_note: next });
+  };
+  useEffect(() => () => {
+    if (unsaved.current !== null) onUpdateCard(cardId, { remind_note: unsaved.current.trim() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const color = card.remind_note_color;
+  return (
+    <div className="remind-note" style={color ? { '--note-color': color } : undefined}>
+      <button
+        type="button"
+        ref={colorRef}
+        className="remind-note__color"
+        onClick={() => setPaletteOpen((v) => !v)}
+        aria-label="Цвет комментария"
+        title="Цвет комментария"
+      />
+      {paletteOpen && (
+        <ColorPalette
+          anchor={colorRef}
+          value={color}
+          allowNone
+          noneLabel="Обычный серый"
+          align="left"
+          onPick={(c) => {
+            onUpdateCard(cardId, { remind_note_color: c });
+            setPaletteOpen(false);
+          }}
+          onClose={() => setPaletteOpen(false)}
+        />
+      )}
+      <textarea
+        ref={inputRef}
+        className="remind-note__input"
+        rows={1}
+        value={text}
+        placeholder="Комментарий к напоминанию"
+        aria-label="Комментарий к напоминанию"
+        onChange={(e) => {
+          setText(e.target.value);
+          unsaved.current = e.target.value;
+        }}
+        onFocus={() => setEditing(true)}
+        onBlur={(e) => {
+          setEditing(false);
+          save(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+/**
  * Everything about one card, in a panel that slides in from the right: its
  * title, description, outline colour and its task list — the same list as in
  * "Планы", so the tasks keep their subtasks, colours, spacing and drag and
@@ -629,6 +716,7 @@ export function KanbanCardPanel({
                 )}
               </div>
             )}
+            {!crm && !dayTask && card.remind_date && <ReminderNote card={card} onUpdateCard={onUpdateCard} />}
 
             <div className="kanban-panel__labels">
               {cardLabels(card, boardLabels).map((l) => (
@@ -823,6 +911,7 @@ export function KanbanCardPanel({
                 </Popover>
               )}
             </div>
+            {card.remind_date && <ReminderNote card={card} onUpdateCard={onUpdateCard} />}
             <TouchComposer
               text={draft}
               onText={setDraft}

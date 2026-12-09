@@ -1259,7 +1259,13 @@ export default function Dashboard() {
       meeting: meeting ?? null,
       closed_reminder: card.remind_date,
     });
-    updateKanbanCard(card.id, { remind_date: next?.date ?? null, remind_time: next?.time ?? null });
+    // The comment was on the touch just made; the next one starts without it.
+    updateKanbanCard(card.id, {
+      remind_date: next?.date ?? null,
+      remind_time: next?.time ?? null,
+      remind_note: '',
+      remind_note_color: null,
+    });
   }, [addKanbanTouch, updateKanbanCard]);
   const activeMindMap = useMemo(
     () => (viewMode === 'mindmap' ? projects.find((p) => p.id === activeMindmapId && p.kind === 'mindmap') ?? null : null),
@@ -1322,6 +1328,8 @@ export default function Dashboard() {
       money_mode: !!card.money_mode,
       remind_date: card.remind_date ?? null,
       remind_time: card.remind_time ?? null,
+      remind_note: card.remind_note || '',
+      remind_note_color: card.remind_note_color ?? null,
       phone: card.phone || '',
       messenger: card.messenger ?? null,
       telegram: card.telegram || '',

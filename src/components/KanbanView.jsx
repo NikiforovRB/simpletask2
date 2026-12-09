@@ -226,9 +226,9 @@ export function Popover({ anchor, onClose, className = '', align = 'right', chil
 }
 
 /** The 13 task colours, offered for a column strip, a card outline or a title. */
-export function ColorPalette({ anchor, value, onPick, allowNone = false, noneLabel = 'Без цвета', onClose }) {
+export function ColorPalette({ anchor, value, onPick, allowNone = false, noneLabel = 'Без цвета', align = 'right', onClose }) {
   return (
-    <Popover anchor={anchor} onClose={onClose} className="kanban-palette">
+    <Popover anchor={anchor} onClose={onClose} className="kanban-palette" align={align}>
       {allowNone && (
         <button
           type="button"
@@ -1292,8 +1292,9 @@ function ReminderContextMenu({ at, onMove, onClear, onClose }) {
  * which a press opens. The cross takes the reminder off once it is dealt with.
  * On a CRM board these are the clients to get back to that day: the dot is the
  * box that ticks the task off, and the cross gives way to the chat. Any of
- * them can be starred: the star goes before its text and the line to the top
- * of the day. `flush` when the day has no cards above them to keep apart from.
+ * them can be starred: its star then stays lit and the line goes to the top
+ * of the day. A comment on the reminder goes under its text, in its colour.
+ * `flush` when the day has no cards above them to keep apart from.
  */
 function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onClear, onStar, onDone, onMove }) {
   const [menu, setMenu] = useState(null);
@@ -1326,7 +1327,6 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
               <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
                 {!crm && <span className="kanban-reminder__dot" aria-hidden />}
                 <span className="kanban-reminder__text">
-                  {starred && <StarGlyph filled className="kanban-reminder__star" />}
                   {withDate ? (
                     <span className="kanban-reminder__when">
                       {formatDueDate(card.remind_date)}
@@ -1336,6 +1336,14 @@ function DayReminders({ cards, withDate, flush = false, crm = false, onOpen, onC
                     <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
                   )}
                   <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
+                  {card.remind_note && (
+                    <span
+                      className="kanban-reminder__note"
+                      style={card.remind_note_color ? { color: card.remind_note_color } : undefined}
+                    >
+                      {card.remind_note}
+                    </span>
+                  )}
                 </span>
               </button>
               {onStar && (

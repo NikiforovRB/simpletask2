@@ -324,10 +324,11 @@ export function useKanban(boardIds) {
     let full = 'due_date' in patch && !('due_position' in patch)
       ? { ...patch, due_position: null }
       : patch;
-    // The star belongs to the reminder: taken off, it takes the star along, so
-    // the next one set on the card does not come up starred.
-    if ('remind_date' in full && !full.remind_date && !('remind_starred' in full)) {
-      full = { ...full, remind_starred: false };
+    // The star and the comment belong to the reminder: taken off, it takes them
+    // along, so the next one set on the card starts out plain.
+    if ('remind_date' in full && !full.remind_date) {
+      if (!('remind_starred' in full)) full = { ...full, remind_starred: false };
+      if (!('remind_note' in full)) full = { ...full, remind_note: '', remind_note_color: null };
     }
     // A card losing its date returns to the stage board. If the column it used
     // to sit in has since been deleted, it joins the first one still standing,

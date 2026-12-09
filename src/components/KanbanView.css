@@ -372,16 +372,13 @@
   color: var(--text-primary);
 }
 
-.kanban-reminder__star {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: 0.3rem;
-  vertical-align: -0.08em;
-}
-
-.kanban-reminder__main:hover .kanban-reminder__star {
-  color: var(--text-primary);
+.kanban-reminder__note {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: pre-line;
 }
 
 .kanban-reminder__fav,
@@ -404,6 +401,7 @@
 }
 
 .kanban-reminder:hover .kanban-reminder__fav,
+.kanban-reminder--starred .kanban-reminder__fav,
 .kanban-reminder__fav:focus-visible,
 .kanban-reminder:hover .kanban-reminder__clear,
 .kanban-reminder__clear:focus-visible {
@@ -419,6 +417,11 @@
 .kanban-reminder__fav svg {
   width: 11px;
   height: 11px;
+}
+
+/* A starred one keeps its star lit, in the colour of its text. */
+.kanban-reminder--starred .kanban-reminder__fav {
+  color: var(--text-secondary);
 }
 
 /* Under a finger there is no hover to bring the cross out. The star stays

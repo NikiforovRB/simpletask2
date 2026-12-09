@@ -2229,3 +2229,12 @@ alter table public.kanban_cards
 alter table public.task_projects
   add column if not exists kanban_crm_day_plan integer
     check (kanban_crm_day_plan is null or kanban_crm_day_plan between 1 and 1000);
+
+-- 080: Канбан — комментарий к напоминанию и его цвет
+-- A comment on the reminder of a card, shown under it in the list of its day,
+-- and the colour it is written in: one of the colours of the cards; null is
+-- the usual grey.
+
+alter table public.kanban_cards
+  add column if not exists remind_note text not null default '',
+  add column if not exists remind_note_color text;
