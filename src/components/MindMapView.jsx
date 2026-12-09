@@ -11,7 +11,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { ColorPalette } from './KanbanView';
+import { ColorPalette } from './KanbanPopover';
 import { cardFill } from '../lib/kanbanCards';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import plusIcon from '../assets/plus.svg';

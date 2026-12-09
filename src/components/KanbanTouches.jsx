@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Popover } from './KanbanView';
+import { Popover } from './KanbanPopover';
 import { CheckGlyph, MeetingGlyph, MeetingPicker, TouchWhenPicker } from './KanbanCrm';
 import { useAutoGrow } from '../hooks/useAutoGrow';
 import { clockOf, dayHeading, enterSends, meetingLabel, touchDay } from '../lib/crm';

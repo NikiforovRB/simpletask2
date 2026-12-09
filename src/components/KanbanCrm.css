@@ -229,6 +229,17 @@
   border-color: var(--accent);
 }
 
+/* The comment for the next time, framed like the field of the touch above it. */
+.crm-done__next-note {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.crm-done__next-note:focus-within {
+  border-color: var(--accent);
+}
+
 /* ---- The board header: done today ---- */
 .kanban__done-count {
   display: inline-flex;

@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableTask } from './SortableTask';
 import { DropSlot } from './DropSlot';
-import { ColorPalette, LabelPicker, Popover, StarGlyph } from './KanbanView';
+import { LabelPicker, StarGlyph } from './KanbanView';
+import { ColorPalette, Popover } from './KanbanPopover';
+import { ReminderNoteLine } from './ReminderNote';
 import { CalendarPopover } from './CalendarPopover';
 import { getContainerIdForCard } from '../lib/dnd';
 import { KanbanReminderPicker } from './KanbanReminderPicker';
@@ -53,9 +55,6 @@ function ReminderNote({ card, onUpdateCard }) {
   const [text, setText] = useState(saved);
   const [seen, setSeen] = useState(saved);
   const [editing, setEditing] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const colorRef = useRef(null);
-  const inputRef = useAutoGrow(text);
   // Typed and not saved yet: kept for a panel closed with the field still in use.
   const unsaved = useRef(null);
 
@@ -77,55 +76,27 @@ function ReminderNote({ card, onUpdateCard }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const color = card.remind_note_color;
   return (
-    <div className="remind-note" style={color ? { '--note-color': color } : undefined}>
-      <button
-        type="button"
-        ref={colorRef}
-        className="remind-note__color"
-        onClick={() => setPaletteOpen((v) => !v)}
-        aria-label="Цвет комментария"
-        title="Цвет комментария"
-      />
-      {paletteOpen && (
-        <ColorPalette
-          anchor={colorRef}
-          value={color}
-          allowNone
-          noneLabel="Обычный серый"
-          align="left"
-          onPick={(c) => {
-            onUpdateCard(cardId, { remind_note_color: c });
-            setPaletteOpen(false);
-          }}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
-      <textarea
-        ref={inputRef}
-        className="remind-note__input"
-        rows={1}
-        value={text}
-        placeholder="Комментарий к напоминанию"
-        aria-label="Комментарий к напоминанию"
-        onChange={(e) => {
-          setText(e.target.value);
-          unsaved.current = e.target.value;
-        }}
-        onFocus={() => setEditing(true)}
-        onBlur={(e) => {
-          setEditing(false);
-          save(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            e.currentTarget.blur();
-          }
-        }}
-      />
-    </div>
+    <ReminderNoteLine
+      value={text}
+      color={card.remind_note_color}
+      onColor={(c) => onUpdateCard(cardId, { remind_note_color: c })}
+      onChange={(value) => {
+        setText(value);
+        unsaved.current = value;
+      }}
+      onFocus={() => setEditing(true)}
+      onBlur={(e) => {
+        setEditing(false);
+        save(e.target.value);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 

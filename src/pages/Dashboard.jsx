@@ -1259,12 +1259,12 @@ export default function Dashboard() {
       meeting: meeting ?? null,
       closed_reminder: card.remind_date,
     });
-    // The comment was on the touch just made; the next one starts without it.
+    // The comment was on the touch just made; the next one gets its own, if any.
     updateKanbanCard(card.id, {
       remind_date: next?.date ?? null,
       remind_time: next?.time ?? null,
-      remind_note: '',
-      remind_note_color: null,
+      remind_note: next?.note ?? '',
+      remind_note_color: next?.color ?? null,
     });
   }, [addKanbanTouch, updateKanbanCard]);
   const activeMindMap = useMemo(

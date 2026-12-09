@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarPopover } from './CalendarPopover';
 import { ReminderTime } from './KanbanReminderPicker';
+import { ReminderNoteLine } from './ReminderNote';
 import { MONTH_GENITIVE_RU, WEEKDAY_SHORT_RU, toLocalDateString } from '../constants';
 import { useAutoGrow } from '../hooks/useAutoGrow';
 import { DEFAULT_COLUMN_COLOR, dateColumnTitle, dueInDays, shortDate } from '../lib/kanbanCards';
@@ -651,6 +652,7 @@ const NEXT_DAYS = [
 /**
  * Ticking a reminder off: what came of it, which goes into the history, and
  * when to get back to the client — or nothing, if there is no next time. The
+ * next time can carry a comment of its own, in a colour of the cards. The
  * marks in the corner say whether it was a video call or a meeting in person.
  */
 export function CrmDoneForm({ initialNote = '', onSubmit, onBack }) {
@@ -658,6 +660,8 @@ export function CrmDoneForm({ initialNote = '', onSubmit, onBack }) {
   const [meeting, setMeeting] = useState(null);
   const [next, setNext] = useState(null);
   const [at, setAt] = useState('');
+  const [nextNote, setNextNote] = useState('');
+  const [nextColor, setNextColor] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const noteRef = useAutoGrow(note);
 
@@ -666,7 +670,11 @@ export function CrmDoneForm({ initialNote = '', onSubmit, onBack }) {
 
   const submit = () => {
     if (next && at && notificationPermission() === 'default') requestNotificationPermission();
-    onSubmit({ body: note.trim(), meeting, next: next ? { date: next, time: at || null } : null });
+    onSubmit({
+      body: note.trim(),
+      meeting,
+      next: next ? { date: next, time: at || null, note: nextNote.trim(), color: nextColor } : null,
+    });
   };
 
   return (
@@ -736,6 +744,16 @@ export function CrmDoneForm({ initialNote = '', onSubmit, onBack }) {
       )}
 
       {next && <ReminderTime at={at} onChange={setAt} />}
+      {next && (
+        <ReminderNoteLine
+          value={nextNote}
+          color={nextColor}
+          onChange={setNextNote}
+          onColor={setNextColor}
+          placeholder="Комментарий к следующей задаче"
+          className="crm-done__next-note"
+        />
+      )}
 
       <div className="task-time__actions">
         <button type="button" className="task-time__apply" onClick={submit}>
