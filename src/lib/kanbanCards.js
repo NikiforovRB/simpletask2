@@ -47,6 +47,14 @@ export function formatReminder(date, time) {
   return at ? `${formatDueDate(date)} • ${at}` : formatDueDate(date);
 }
 
+/** The same, with yesterday, today and tomorrow named rather than dated: "Сегодня • 19:00". */
+export function formatReminderNear(date, time) {
+  const near = { [dueInDays(-1)]: 'Вчера', [dueInDays(0)]: 'Сегодня', [dueInDays(1)]: 'Завтра' };
+  const day = near[date] ?? formatDueDate(date);
+  const at = shortTime(time);
+  return at ? `${day} • ${at}` : day;
+}
+
 /** The times a reminder is most often set for, offered as chips. */
 export const REMIND_TIMES = ['09:00', '12:00', '15:00', '18:00', '21:00'];
 

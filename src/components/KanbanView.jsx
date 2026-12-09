@@ -36,6 +36,7 @@ import {
   formatDueDate,
   formatMoney,
   formatReminder,
+  formatReminderNear,
   formatStamp,
   isOverdue,
   labelTextColor,
@@ -546,7 +547,7 @@ function KanbanCard({
                 {overlay ? <span className="crm-check" aria-hidden /> : (
                   <CrmCheck onPick={(el) => onDoneReminder?.(el, card)} />
                 )}
-                {formatReminder(card.remind_date, card.remind_time)}
+                {formatReminderNear(card.remind_date, card.remind_time)}
               </div>
             )}
             {card.amount != null && <span className="kanban-card__amount">{formatMoney(Number(card.amount))}</span>}
@@ -555,7 +556,7 @@ function KanbanCard({
       ) : card.remind_date && (
         <div className={`kanban-card__remind kanban-card__remind--${reminderState(card.remind_date)}`} title="Напоминание">
           <span className="kanban-card__remind-dot" aria-hidden />
-          {formatReminder(card.remind_date, card.remind_time)}
+          {formatReminderNear(card.remind_date, card.remind_time)}
         </div>
       )}
     </article>
