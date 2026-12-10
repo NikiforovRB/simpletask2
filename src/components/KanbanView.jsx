@@ -1274,7 +1274,7 @@ function ReminderRow({
         <span className="kanban-reminder__text">
           {withDate ? (
             <span className="kanban-reminder__when">
-              {formatDueDate(card.remind_date)}
+              {card.remind_date === dueInDays(-1) ? 'Вчера' : formatDueDate(card.remind_date)}
               {time && <> • <span className="kanban-reminder__time">{time}</span></>}
             </span>
           ) : time && (
