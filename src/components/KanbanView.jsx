@@ -1269,68 +1269,72 @@ function ReminderRow({
       }}
     >
       {crm && <CrmCheck className="kanban-reminder__check" onPick={(el) => onDone?.(el, card)} />}
-      <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
-        {!crm && <span className="kanban-reminder__dot" aria-hidden />}
-        <span className="kanban-reminder__text">
-          {withDate ? (
-            <span className="kanban-reminder__when">
-              {card.remind_date === dueInDays(-1) ? 'Вчера' : formatDueDate(card.remind_date)}
-              {time && <> • <span className="kanban-reminder__time">{time}</span></>}
-            </span>
-          ) : time && (
-            <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
-          )}
-          <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
-          {card.remind_note && (
-            <span
-              className="kanban-reminder__note"
-              style={card.remind_note_color ? { color: card.remind_note_color } : undefined}
-            >
-              {card.remind_note}
-            </span>
-          )}
-        </span>
-      </button>
-      {onStar && (
-        <button
-          type="button"
-          className="kanban-reminder__fav"
-          onClick={() => onStar(card)}
-          aria-pressed={starred}
-          aria-label={starred ? 'Открепить' : 'Закрепить'}
-          title={starred ? 'Открепить' : 'Закрепить'}
-        >
-          <StarGlyph filled={starred} />
+      <div className="kanban-reminder__body">
+        <button type="button" className="kanban-reminder__main" onClick={() => onOpen?.(card.id)}>
+          {!crm && <span className="kanban-reminder__dot" aria-hidden />}
+          <span className="kanban-reminder__text">
+            {withDate ? (
+              <span className="kanban-reminder__when">
+                {card.remind_date === dueInDays(-1) ? 'Вчера' : formatDueDate(card.remind_date)}
+                {time && <> • <span className="kanban-reminder__time">{time}</span></>}
+              </span>
+            ) : time && (
+              <span className="kanban-reminder__when kanban-reminder__time">{time}</span>
+            )}
+            <span className="kanban-reminder__title">{card.title || 'Без названия'}</span>
+            {card.remind_note && (
+              <span
+                className="kanban-reminder__note"
+                style={card.remind_note_color ? { color: card.remind_note_color } : undefined}
+              >
+                {card.remind_note}
+              </span>
+            )}
+          </span>
         </button>
-      )}
-      {/* Before the chat, so that the chats of all the lines stay in one row. */}
-      {grip && (
-        <button
-          type="button"
-          className="kanban-reminder__drag"
-          {...grip.attributes}
-          {...grip.listeners}
-          aria-label="Перетащить напоминание"
-          title="Перетащить"
-        >
-          <img src={dragIcon} alt="" />
-        </button>
-      )}
-      {crm ? (
-        showContact && <ContactButton card={card} className="kanban-reminder__reach" />
-      ) : (
-        <button
-          type="button"
-          className="kanban-reminder__clear"
-          onClick={() => onClear?.(card.id)}
-          aria-label="Убрать напоминание"
-          title="Убрать напоминание"
-        >
-          <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden>
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </button>
-      )}
+        {(onStar || grip || !crm) && (
+          <span className="kanban-reminder__tools">
+            {onStar && (
+              <button
+                type="button"
+                className="kanban-reminder__fav"
+                onClick={() => onStar(card)}
+                aria-pressed={starred}
+                aria-label={starred ? 'Открепить' : 'Закрепить'}
+                title={starred ? 'Открепить' : 'Закрепить'}
+              >
+                <StarGlyph filled={starred} />
+              </button>
+            )}
+            {grip && (
+              <button
+                type="button"
+                className="kanban-reminder__drag"
+                {...grip.attributes}
+                {...grip.listeners}
+                aria-label="Перетащить напоминание"
+                title="Перетащить"
+              >
+                <img src={dragIcon} alt="" />
+              </button>
+            )}
+            {!crm && (
+              <button
+                type="button"
+                className="kanban-reminder__clear"
+                onClick={() => onClear?.(card.id)}
+                aria-label="Убрать напоминание"
+                title="Убрать напоминание"
+              >
+                <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden>
+                  <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+          </span>
+        )}
+      </div>
+      {crm && showContact && <ContactButton card={card} className="kanban-reminder__reach" />}
     </li>
   );
 }

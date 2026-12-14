@@ -381,6 +381,25 @@
   white-space: pre-line;
 }
 
+/* The text, with the star, the grip and the cross after it. */
+.kanban-reminder__body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Exactly as tall as the first line of the text, so that laid over the text
+   its background never clips the line below. */
+.kanban-reminder__tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: calc(0.8125rem * 1.35);
+  margin-top: 0.3rem;
+}
+
 .kanban-reminder__fav,
 .kanban-reminder__clear,
 .kanban-reminder__drag {
@@ -390,25 +409,37 @@
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  margin: 0.1rem 0.1rem 0 0;
+  margin-right: 0.1rem;
   padding: 0;
   border: none;
   border-radius: 5px;
   background: none;
   color: var(--text-dim);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s;
 }
 
-.kanban-reminder:hover .kanban-reminder__fav,
-.kanban-reminder__fav:focus-visible,
-.kanban-reminder:hover .kanban-reminder__clear,
-.kanban-reminder__clear:focus-visible,
-.kanban-reminder:hover .kanban-reminder__drag,
-.kanban-reminder__drag:focus-visible,
-.kanban-reminder--dragging .kanban-reminder__drag {
-  opacity: 1;
+/* With a mouse they come out on hover only, laid over the end of the text on
+   the background of the page: the rest of the time the text runs full width. */
+@media (hover: hover) {
+  .kanban-reminder__tools {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding-left: 0.25rem;
+    background: var(--bg-app);
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .kanban-reminder:hover .kanban-reminder__tools,
+  .kanban-reminder__tools:focus-within,
+  .kanban-reminder--dragging .kanban-reminder__tools {
+    opacity: 1;
+  }
+
+  .kanban-reminder--dragging .kanban-reminder__tools {
+    background: var(--bg-elev);
+  }
 }
 
 .kanban-reminder__fav:hover,
@@ -423,9 +454,8 @@
   height: 11px;
 }
 
-/* The grip of a pinned one, at the right end of its line. */
+/* The grip of a pinned one. */
 .kanban-reminder__drag {
-  margin-top: calc(0.3rem + (0.8125rem * 1.35 - 1.5rem) / 2);
   cursor: grab;
   touch-action: none;
 }
@@ -453,13 +483,10 @@
   margin-top: 40px;
 }
 
-/* Under a finger there is no hover to bring the cross out. The star and the
-   grip stay quieter there: it is the cross and the chat that are reached for. */
+/* Under a finger there is no hover to bring them out, so they keep their place
+   in the line. The star and the grip stay quieter there: it is the cross and
+   the chat that are reached for. */
 @media (hover: none) {
-  .kanban-reminder__clear {
-    opacity: 1;
-  }
-
   .kanban-reminder__fav,
   .kanban-reminder__drag {
     opacity: 0.6;
