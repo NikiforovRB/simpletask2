@@ -1666,6 +1666,69 @@
   }
 }
 
+/* The strip a CRM board is scrolled sideways by on a touch screen: in the
+   bottom left corner, level with the round buttons and ending short of them.
+   All of it is the finger's to take hold of; the line itself stays slim. */
+.kanban-strip {
+  position: fixed;
+  left: 1.5rem;
+  right: calc(1.5rem + 5rem + 10px + 0.75rem);
+  bottom: 1.5rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: kanban-strip-in 0.2s ease both;
+}
+
+.kanban-strip__track {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-hover-strong);
+}
+
+.kanban-strip__thumb {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  transition: height 0.15s ease, background-color 0.15s ease;
+}
+
+.kanban-strip--held .kanban-strip__thumb {
+  height: 8px;
+  background: var(--accent);
+}
+
+@keyframes kanban-strip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Room for the strip: the columns end above it, and the plan of the day
+   moves up out of its way. */
+.kanban--strip .kanban__board {
+  padding-bottom: 3.5rem;
+}
+
+.kanban--strip .crm-plan {
+  bottom: 3.5rem;
+}
+
 /* One column under another, each across the whole screen. A phone can only
    really read one column at a time, so the board scrolls down instead of
    sideways and every column is as wide as the page. */

@@ -48,11 +48,13 @@ import {
 } from '../lib/kanbanCards';
 import { ARCHIVE_DAYS } from '../hooks/useKanban';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useOverflowX } from '../hooks/useOverflowX';
 import { CalendarPopover } from './CalendarPopover';
 import { ColorPalette, Popover } from './KanbanPopover';
 import { KanbanReminderPicker } from './KanbanReminderPicker';
 import { CheckGlyph, ContactButton, CrmCheck, CrmDoneForm, CrmStats } from './KanbanCrm';
 import { CrmDayPlan } from './CrmDayPlan';
+import { KanbanScrollStrip } from './KanbanScrollStrip';
 import { clientsOn } from '../lib/crm';
 import plusIcon from '../assets/plus.svg';
 import plusNavIcon from '../assets/plus-nav.svg';
@@ -2303,6 +2305,10 @@ export function KanbanView({
   // board is set to; a wide window always shows them side by side.
   const narrow = useMediaQuery('(max-width: 640px)');
   const stacked = narrow && !!board.kanban_mobile_single;
+  // A finger has no wheel to walk a CRM board sideways: a strip at the foot of
+  // the screen does it, whenever the columns run past its edge.
+  const touchScreen = useMediaQuery('(pointer: coarse)');
+  const scrollStrip = useOverflowX(boardRef, crm && touchScreen && !stacked);
   const atStart = newCardPosition(board) === 'start';
 
   const cardSettings = {
@@ -2499,7 +2505,7 @@ export function KanbanView({
   };
 
   return (
-    <section className="kanban">
+    <section className={`kanban ${scrollStrip ? 'kanban--strip' : ''}`}>
       <div className="kanban__header">
         <span className="kanban__title">{board.title}</span>
         <span className="kanban__header-gap" />
@@ -2784,6 +2790,8 @@ export function KanbanView({
           />
         </Popover>
       )}
+
+      {scrollStrip && <KanbanScrollStrip targetRef={boardRef} />}
 
       {crm && board.kanban_crm_day_plan > 0 && (
         <CrmDayPlan
